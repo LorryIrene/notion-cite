@@ -5,14 +5,15 @@
 # Notion Cite
 
 **在 Notion 中写作，用 Zotero 管理引用。**  
-**Write in Notion. Cite with Zotero.**
+Write in Notion. Cite with Zotero.
 
-![Version 0.4.0](https://img.shields.io/badge/version-0.4.0-236550)
-![Chrome 116+](https://img.shields.io/badge/Chrome-116%2B-4285F4)
-![APA 7](https://img.shields.io/badge/citations-APA%207-163e3a)
-![Status experimental](https://img.shields.io/badge/status-experimental-orange)
+![Version](https://img.shields.io/badge/version-0.4.0-236550)
+![Chrome](https://img.shields.io/badge/Chrome-116%2B-4285F4)
+![APA](https://img.shields.io/badge/citation-APA%207-163e3a)
+[![Tests](https://github.com/LorryIrene/notion-cite/actions/workflows/test.yml/badge.svg)](https://github.com/LorryIrene/notion-cite/actions/workflows/test.yml)
 
-[**下载 / Download ZIP**](https://github.com/LorryIrene/notion-cite/archive/refs/heads/main.zip) · [中文完整教程](docs/README.zh-CN.md) · [English guide](#english-guide) · [反馈 / Issues](https://github.com/LorryIrene/notion-cite/issues)
+**[下载插件 · Download ZIP](https://github.com/LorryIrene/notion-cite/archive/refs/heads/main.zip)**  
+[中文安装教程](docs/README.zh-CN.md) · [English guide](#english-guide) · [常见问题](#faq) · [更新记录](CHANGELOG.md) · [反馈问题](https://github.com/LorryIrene/notion-cite/issues)
 
 </div>
 
@@ -20,75 +21,134 @@
 
 ## 为什么做 Notion Cite？
 
-喜欢用 Notion 整理科研笔记、写文献综述，却不得不在 Zotero 与 Notion 之间反复切换？Notion Cite 希望把熟悉的文献引用工作流带入 Notion 网页端：**搜索 → 复制引用 → 粘贴 → 自动维护参考文献**。
+如果你习惯在 Notion 里整理科研笔记、写文献综述，可能也遇到过这个问题：Zotero 能在 Word 中管理引文，但在 Notion 里却要反复切换软件、手动整理参考文献。
 
-无需自建服务器，无需 Better BibTeX。引用保存在 Notion 页面中，随正文跨设备同步。
+Notion Cite 是一个独立的浏览器扩展，尝试把这套工作流带到 Notion 网页端。不需要自建服务器，也不需要 Better BibTeX。
+
+> [!NOTE]
+> 当前版本为 **v0.4.0 实验版**。支持 Chrome 116+ 的手动安装，尚未上架 Chrome Web Store。建议先在空白 Notion 页面测试；投稿前请独立核对文献格式。
+
+## 一眼看懂 · How it works
+
+<table>
+<tr>
+<td width="33%" valign="top"><b>01 · 搜索 Search</b><br>打开常驻侧边栏，检索 Zotero 云端个人文献库。</td>
+<td width="33%" valign="top"><b>02 · 引用 Cite</b><br>复制 APA 7 作者—年份超链接，粘贴至 Notion 正文。</td>
+<td width="33%" valign="top"><b>03 · 整理 Manage</b><br>创建 References；保持侧边栏打开，自动维护列表。</td>
+</tr>
+</table>
+
+示例（虚构作者，仅展示引用形式）：
+
+> 正文：睡眠可能影响记忆加工（Author et al., 2025）。
+>
+> References：由插件从正文中识别文献身份，再向 Zotero 获取格式化参考文献。
 
 ## 核心功能 · Features
 
-| | 功能 | Feature |
-| :---: | :--- | :--- |
-| 📚 | 常驻侧边栏检索 Zotero 云端个人文献库 | Persistent side panel & library search |
-| 🔗 | 默认 APA 7 作者—年份超链接，可选 Zotero URL | Trackable APA 7 links or Zotero URLs |
-| 📝 | 一键预览、生成、去重并排序参考文献 | Preview, generate and deduplicate references |
-| ↻ | 打开侧边栏时约每 30 秒维护已有 References | Periodic bibliography maintenance |
-| ✨ | 分步配置向导，自动识别 Zotero User ID | Guided setup & automatic user ID detection |
-| 🔒 | 密钥保存在本机浏览器，不经过第三方服务器 | Local credentials; no third-party backend |
-
-## 快速开始
-
-> 当前为 v0.4.0 实验版（Chrome 116+），尚未上架 Chrome Web Store。建议先用空白 Notion 页面测试。
-
-1. [下载 ZIP](https://github.com/LorryIrene/notion-cite/archive/refs/heads/main.zip) 并解压。
-2. 打开 Chrome 地址栏的 `chrome://extensions/`，开启开发者模式，选择「加载已解压的扩展程序」，选择包含 `manifest.json` 的文件夹。
-3. 打开 Notion 网页端，点击 Notion Cite 图标，按配置向导连接 Zotero 和 Notion。
-4. 在侧边栏搜索文献，复制 APA 引用，在 Notion 正文正常粘贴（保留超链接）。
-5. 点击「预览参考文献」确认识别，再点击「创建 / 更新自动 References」。保持侧边栏打开并启用自动跟随、自动维护。
-
-### 首次配置只需要三步
-
-| 步骤 | 操作 |
+| 功能 | 说明 |
 | :--- | :--- |
-| 01 · Zotero | [创建只读 API Key](https://www.zotero.org/settings/keys/new)，粘贴密钥；自动获取 User ID。先同步 Zotero 云端文献库。 |
-| 02 · Notion | [创建内部集成](https://app.notion.com/developers/connections)，启用 Read、Update、Insert content，粘贴 Token。仅复制引文可跳过。 |
-| 03 · 页面授权 | 在测试页右上角 ··· → Connections → 添加集成，返回侧边栏验证当前页面。 |
+| 常驻侧边栏 / Side panel | 连续检索文献，无需反复打开插件 |
+| 可追踪 APA 7 / Trackable citations | 默认作者—年份超链接；可选 Zotero URL |
+| 自动参考文献 / Bibliography | 预览、生成、去重、排序；约每 30 秒检查变化 |
+| 首次配置向导 / Guided setup | 自动获取 Zotero User ID，分步验证密钥和页面授权 |
+| 跨设备 / Cross-device | 引用和 References 随 Notion 正文同步 |
+| 本地配置 / Local credentials | 不使用第三方后端；密钥存储在本机浏览器 |
 
-详见 [中文安装、配置及排错教程](docs/README.zh-CN.md)。
+## 快速开始 · Quick start
 
-## 工作原理
+### 1. 安装插件
 
-引用链接携带 Zotero 文献身份标识，而不仅是作者与年份文本。插件通过 Notion API 扫描正文，再由 Zotero 的格式化服务生成 APA 引文和参考文献。自动维护仅针对插件自己创建的 References 折叠区块；刷新正文引用需要单独预览和确认。旧手写 References 不会自动删除。
+1. [下载 ZIP](https://github.com/LorryIrene/notion-cite/archive/refs/heads/main.zip)，解压文件。
+2. 在 Chrome 地址栏输入 `chrome://extensions/`，开启「开发者模式」。
+3. 点击「加载已解压的扩展程序」，选择**直接包含 `manifest.json` 的文件夹**。
+4. 打开 Notion 网页端，点击工具栏的 Notion Cite 图标。建议固定到工具栏。
+
+默认快捷键为 Mac 的 Cmd + Shift + Y / Windows 的 Ctrl + Shift + Y；若与其他扩展冲突，可在 `chrome://extensions/shortcuts` 修改。
+
+### 2. 完成连接向导
+
+| 配置 | 操作 |
+| :--- | :--- |
+| **Zotero** | 先同步云端文献库。[创建只读 API Key](https://www.zotero.org/settings/keys/new)，开启个人文献库读取权限，不授予写入权限。粘贴密钥并验证，User ID 自动识别。 |
+| **Notion** | 在[开发者门户](https://app.notion.com/developers/connections)创建对应工作区的内部集成，开启 Read、Update、Insert content，复制 Token 至向导。仅复制引用可跳过。 |
+| **页面授权** | 打开测试页面，右上角 ··· → Connections（连接）→ 添加集成。回到向导，检查页面访问权限。该检查只验证读取权限。 |
+
+**请只在插件中填写密钥，不要发到 GitHub、社交媒体或问题反馈中。**
+
+### 3. 插入第一条引用
+
+搜索文献 → 点击复制引用 → 回到 Notion 正文按 Cmd/Ctrl + V（保留超链接） → 点击「预览参考文献」 → 确认后点击「创建 / 更新自动 References」。
+
+首次创建后，保持侧边栏打开，并启用「自动跟随当前 Notion 页面」与「自动维护已有 References」。插件只维护自己创建的折叠区块；不要在该区块中手写内容。旧的手动 References 不会被删除。
+
+[查看完整中文图文步骤与排错说明](docs/README.zh-CN.md)
+
+<a id="faq"></a>
+
+## 常见问题 · FAQ
+
+<details>
+<summary><b>能搜索文献，但生成参考文献时提示 404？</b></summary>
+
+打开目标 Notion 页面，而非开发者设置页，检查右上角 Connections 是否已添加内部集成；确认工作区一致。必要时手动复制完整页面链接再验证。自动维护需要重新启用自动跟随。
+
+</details>
+
+<details>
+<summary><b>已经粘贴 APA 引用，但插件识别不到？</b></summary>
+
+请确认粘贴后的文字仍有 Zotero 超链接，链接带有 <code>#notion-cite-v1</code> 标记。不要使用纯文本粘贴或书签预览。普通作者—年份文本无法识别文献身份。
+
+</details>
+
+<details>
+<summary><b>关闭侧边栏后还会自动更新 References 吗？</b></summary>
+
+不会。侧边栏打开且自动跟随、自动维护开启时才定期检查。已有正文引用和 References 仍会随 Notion 同步。
+
+</details>
+
+<details>
+<summary><b>如何更新旧版而不重新配置密钥？</b></summary>
+
+不要卸载旧插件。将新版文件覆盖到原安装目录，再到 <code>chrome://extensions/</code> 刷新扩展。通常可保留本地配置。此前明确选择 URL 模式的用户可在下拉框切换回 APA。
+
+</details>
+
+<details>
+<summary><b>可以在 iPad 或手机上直接插入引用吗？</b></summary>
+
+目前不支持移动端或 Notion 原生客户端运行扩展；已经插入的引用及 References 可以随 Notion 正文跨设备同步、阅读和编辑。
+
+</details>
 
 ## English guide
 
-Notion Cite is an experimental Manifest V3 browser extension that connects your personal Zotero cloud library with Notion's web editor. Search papers, paste trackable citations and maintain a bibliography using the official Zotero and Notion APIs. Linked citations and references sync as ordinary Notion content.
+Notion Cite is an experimental Manifest V3 browser extension for research writing in Notion. Search your personal Zotero cloud library in a persistent side panel, paste trackable APA 7 citations, and maintain a bibliography through the official Zotero and Notion APIs.
 
-### Installation & first citation
+**Install:** [Download ZIP](https://github.com/LorryIrene/notion-cite/archive/refs/heads/main.zip), unzip, open `chrome://extensions/` in Chrome 116+, enable Developer mode, and select Load unpacked. Choose the folder containing `manifest.json`.
 
-1. [Download the ZIP](https://github.com/LorryIrene/notion-cite/archive/refs/heads/main.zip), unzip, then open `chrome://extensions/` in Chrome 116+. Enable Developer mode and select **Load unpacked**. Choose the folder containing `manifest.json`.
-2. Open a blank Notion web page and click the extension toolbar icon. The guided setup currently uses Chinese UI; these instructions explain each step in English.
-3. Create a [read-only Zotero key](https://www.zotero.org/settings/keys/new), enable personal library reading and leave write permissions off. Paste the key; the wizard discovers your numeric user ID. Sync your Zotero library first.
-4. To manage references, create an internal connection in the [Notion developer portal](https://app.notion.com/developers/connections) for your workspace. Enable Read, Update and Insert content. Paste its token. Skip this step if you only need citation copying.
-5. On the blank test page, select **··· → Connections → Add connection** and authorize that integration. Verify the page from the wizard. This verifies reading, not write access.
-6. Search a paper, click **复制可追踪引用** (copy citation), click the Notion editor and paste normally. Click **预览参考文献** (preview references), then **创建 / 更新自动 References** (create/update managed references). Keep the side panel open with automatic page following and maintenance enabled.
+**Connect:** The setup wizard currently uses Chinese UI. Sync your Zotero library, create a [read-only Zotero key](https://www.zotero.org/settings/keys/new), and paste it into the wizard. Your numeric user ID is detected automatically. To manage references, create an internal connection in the [Notion developer portal](https://app.notion.com/developers/connections), grant Read, Update and Insert content, paste the token, then authorize a blank test page via its ··· → Connections menu. Page verification checks read access, not write access. Notion setup is optional for citation copying alone.
 
-### Update an existing installation
+**Cite:** Search a paper, copy the citation, then paste into Notion normally (not as plain text). Click **预览参考文献** (Preview references), then **创建 / 更新自动 References** (Create/update managed references). Keep the panel open and enable page following and automatic maintenance.
 
-Keep your original unpacked extension directory. Copy the new files over the old files, then reload at `chrome://extensions/`. Existing extension ID and local credentials normally remain unchanged. Fresh installations default to APA; previously saved URL preferences remain available.
+**Upgrade:** Keep the original unpacked extension directory, replace its files and reload in Chrome. Local settings normally remain intact.
 
 ## 使用限制与隐私 · Limitations & privacy
 
-- 当前为浏览器扩展，不是 Notion 原生插件。正文引用需要手动富文本粘贴；手机与 Notion 原生客户端可以同步正文，但不能运行扩展。/ Browser extension only; rich-text paste is required. Native clients can view synced content but cannot run the extension.
-- 当前仅支持个人 Zotero 文献库，每页最多 50 篇不同文献、1,000 个区块；不遍历子页面、数据库及 synced blocks。尚未支持多篇联合引文、页码、全篇同作者同年消歧。/ Personal libraries only; up to 50 unique items and 1,000 blocks per page. No child-page, database or synced-block traversal, citation clusters, locators or full-document same-author/year disambiguation.
-- 密钥保存在浏览器本地扩展存储（非加密保险库）；引用链接本身包含 Zotero 用户 ID 和文献 key，不含密钥。请勿公开私人页面、密钥或截图。/ Credentials remain in local extension storage, not an encrypted vault. Citation links contain item and user identifiers, not secrets.
-- 自动维护需要侧边栏打开，且启用自动跟随；请不要在插件托管区块内手写内容。并发编辑仍可能导致部分写入。/ Maintenance requires an open panel and page following. Avoid editing managed blocks manually; concurrent writes can race.
-- v0.4 已通过 31 项本地逻辑及模拟 API 测试，真实账号端到端测试、Edge 兼容性与浏览器剪贴板仍待验证。投稿前请独立核对引用。/ 31 local and mocked tests passed; live end-to-end, Edge and clipboard compatibility remain unverified. Check citations before submission.
+- 仅支持个人 Zotero 文献库，每页最多 50 篇不同文献、1,000 个区块；不遍历子页面、数据库和 synced blocks。/ Personal libraries only; up to 50 unique items and 1,000 blocks per page.
+- 尚不支持多篇联合引用、页码和全篇同作者同年消歧。/ No citation clusters, locators or full-document same-author/year disambiguation yet.
+- 文内引用需手动富文本粘贴，不是 Word 式原生编辑器插件。/ Rich-text paste is required; no native editor integration.
+- 密钥保存在本地扩展存储，并非加密保险库。引用链接含 Zotero 用户 ID 和文献标识，不含密钥。公开共享页面前请注意这些标识。/ Local extension storage is not an encrypted vault. Citation links contain user and item identifiers, not secrets.
+- 自动维护仅更新插件托管区块；并发编辑仍可能产生部分写入。/ Managed blocks only; concurrent writes can race.
+- 真实账户端到端测试、Edge 与剪贴板兼容性尚未全面验证。/ Live end-to-end, Edge and clipboard compatibility are not fully verified.
 
-[隐私与安全 / Security](SECURITY.md) · [手动测试清单 / Manual testing](docs/MANUAL-TEST.md) · [更新记录 / Changelog](CHANGELOG.md)
+详见 [Security](SECURITY.md) · [Manual tests](docs/MANUAL-TEST.md).
 
-## Development
+## 开发与反馈 · Development & feedback
 
-No build or package manager required. Node.js 20+:
+无需构建或安装依赖。Node.js 20+：
 
 ```sh
 node test.cjs
@@ -98,7 +158,18 @@ node --check onboarding.js
 node --check background.js
 ```
 
-See [test results](TEST-RESULTS.txt). Feedback and reproducible bug reports are welcome in [Issues](https://github.com/LorryIrene/notion-cite/issues). Never include credentials or private page links.
+[本地测试记录](TEST-RESULTS.txt) · [GitHub Actions](https://github.com/LorryIrene/notion-cite/actions) · [Changelog](CHANGELOG.md)
+
+欢迎在 [Issues](https://github.com/LorryIrene/notion-cite/issues) 提交 Bug 或功能建议。请注明插件版本、浏览器、操作步骤及脱敏报错。不要上传密钥、私人页面链接或文献库标识。
+
+### Roadmap · 后续方向
+
+- 更简单的账号授权流程（OAuth 可行性评估）
+- 完善中英文界面
+- 多篇联合引用与 APA 同作者同年消歧
+- 减少手动粘贴步骤
+
+以上为计划方向，不代表当前版本已实现。
 
 ## License & affiliation
 
