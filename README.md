@@ -82,7 +82,7 @@ Notion Cite 是一个独立的浏览器扩展，尝试把这套工作流带到 N
 
 首次创建后，保持侧边栏打开，并启用「自动跟随当前 Notion 页面」与「自动维护已有 References」。插件只维护自己创建的折叠区块；不要在该区块中手写内容。旧的手动 References 不会被删除。
 
-[查看完整中文图文步骤与排错说明](docs/README.zh-CN.md)
+[查看完整中文配置步骤与排错说明](docs/README.zh-CN.md)
 
 <a id="faq"></a>
 
