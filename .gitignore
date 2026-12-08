@@ -1,0 +1,10 @@
+.DS_Store
+*.zip
+*.pem
+*.key
+.env
+.env.*
+credentials*.json
+secrets*.json
+node_modules/
+coverage/

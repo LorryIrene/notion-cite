@@ -1,0 +1,38 @@
+PASS stable citation identity
+PASS Notion page ID parsing
+PASS deduplicate multiple references, ignore plain text
+PASS deleting last citation removes it from next scan
+PASS foreign library separated
+PASS table cells are scanned
+PASS rich text update preserves link and annotations without read-only fields
+PASS HTML escaping
+PASS follow recognizes Notion page URL and rejects unrelated sites
+PASS URL display and raw URL are recognized and remain URL mode
+PASS marked bookmark is recognized but unmarked URL is not
+PASS old APA citation still scans as editable citation
+PASS managed toggle is identified only by title and exact marker
+PASS bibliography update plan is idempotent and preserves existing block IDs
+PASS addition, removal, replacement, and zero references update only managed list
+PASS unexpected nested blocks and rich-text mentions stop managed write
+PASS reference key comparison ignores order and repeats
+17 tests passed. No live APIs or browser UI exercised.
+PASS default APA; existing explicitly selected URL preserved
+PASS Zotero discovers numeric ID and checks library
+PASS empty library is a warning not an auth failure
+PASS invalid key returns 401 diagnostic
+PASS missing read access rejected before library lookup
+PASS write key rejected before library lookup
+PASS group write key rejected
+PASS Notion bot verified with read-only request
+PASS Notion token 401 distinguished from page access
+PASS page access verifies page and children
+PASS page 404 gives connection instructions
+PASS page children 403 returns permissions diagnostic
+PASS invalid page ID never makes API call
+PASS network errors do not expose arbitrary original error text
+14 onboarding tests passed (mocked GET endpoints; no live credentials).
+PASS syntax core.js
+PASS syntax popup.js
+PASS syntax onboarding.js
+PASS syntax background.js
+PASS markup ID/script and manifest checks

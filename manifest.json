@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "Notion Cite",
+  "version": "0.4.0",
+  "description": "Zotero citations in Notion: guided setup, APA links, automatic references.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "clipboardWrite",
+    "sidePanel"
+  ],
+  "host_permissions": [
+    "https://api.zotero.org/*",
+    "https://api.notion.com/*",
+    "https://www.notion.so/*",
+    "https://app.notion.com/*",
+    "https://notion.so/*",
+    "https://*.notion.site/*"
+  ],
+  "action": {
+    "default_title": "Notion Cite"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y",
+        "mac": "Command+Shift+Y"
+      },
+      "description": "打开 Notion Cite"
+    }
+  },
+  "minimum_chrome_version": "116",
+  "side_panel": {
+    "default_path": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}

@@ -1,0 +1,8 @@
+# Security and privacy
+
+- Requests go to `api.zotero.org` and `api.notion.com`. The extension uses read-only Zotero requests; Notion writes are limited to explicitly confirmed citation refreshes and its managed bibliography toggle. No server, analytics or remote scripts are included.
+- API tokens remain in `chrome.storage.local` on each browser. This storage is not an encrypted credential vault. Do not save on public/shared computers. Do not put tokens into URLs, issues, screenshots, code, Git history or Notion content. Revoke exposed keys and generate new ones.
+- Zotero verification uses `/keys/current`, detects the numerical user ID, rejects write-enabled keys and tests read access. Notion verification uses `/v1/users/me` plus page and block-child GET requests. It does not verify write access until a write is explicitly attempted.
+- Citation hyperlinks contain the Zotero user ID and item key (not credentials). Anyone with access to a shared Notion page can see those identifiers and bibliography text. The Zotero web link is still subject to Zotero permissions.
+- Use a dedicated Notion connection and grant only pages that need citation management. Use a blank page first. Concurrent edits may cause partial writes; the extension uses best-effort rechecks rather than atomic transactions.
+- Before making this repository public, configure a private security contact or GitHub private vulnerability reporting. Never disclose secrets in public reports. A formal third-party security audit has not been performed.
