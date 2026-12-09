@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Notion Cite",
-  "version": "0.4.0",
-  "description": "Zotero citations in Notion: guided setup, APA links, automatic references.",
+  "version": "0.5.0",
+  "description": "Zotero citations in Notion: guided setup, APA citation groups, merge adjacent citations, automatic references.",
   "permissions": [
     "storage",
     "activeTab",

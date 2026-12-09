@@ -7,7 +7,7 @@
 **在 Notion 中写作，用 Zotero 管理引用。**  
 Write in Notion. Cite with Zotero.
 
-![Version](https://img.shields.io/badge/version-0.4.0-236550)
+![Version](https://img.shields.io/badge/version-0.5.0-236550)
 ![Chrome](https://img.shields.io/badge/Chrome-116%2B-4285F4)
 ![APA](https://img.shields.io/badge/citation-APA%207-163e3a)
 [![Tests](https://github.com/LorryIrene/notion-cite/actions/workflows/test.yml/badge.svg)](https://github.com/LorryIrene/notion-cite/actions/workflows/test.yml)
@@ -26,7 +26,7 @@ Write in Notion. Cite with Zotero.
 Notion Cite 是一个独立的浏览器扩展，尝试把这套工作流带到 Notion 网页端。不需要自建服务器，也不需要 Better BibTeX。
 
 > [!NOTE]
-> 当前版本为 **v0.4.0 实验版**。支持 Chrome 116+ 的手动安装，尚未上架 Chrome Web Store。建议先在空白 Notion 页面测试；投稿前请独立核对文献格式。
+> 当前版本为 **v0.5.0 实验版**。支持 Chrome 116+ 的手动安装，尚未上架 Chrome Web Store。建议先在空白 Notion 页面测试；投稿前请独立核对文献格式。
 
 ## 一眼看懂 · How it works
 
@@ -50,6 +50,8 @@ Notion Cite 是一个独立的浏览器扩展，尝试把这套工作流带到 N
 | :--- | :--- |
 | 常驻侧边栏 / Side panel | 连续检索文献，无需反复打开插件 |
 | 可追踪 APA 7 / Trackable citations | 默认作者—年份超链接；可选 Zotero URL |
+| 多篇联合引用 / Citation groups | 跨搜索勾选文献，复制一个 APA 组合；每篇保留独立链接 |
+| 合并独立引用 / Merge citations | 预览并合并同段落相邻的旧 URL 或独立 APA 引用 |
 | 自动参考文献 / Bibliography | 预览、生成、去重、排序；约每 30 秒检查变化 |
 | 首次配置向导 / Guided setup | 自动获取 Zotero User ID，分步验证密钥和页面授权 |
 | 跨设备 / Cross-device | 引用和 References 随 Notion 正文同步 |
@@ -81,6 +83,12 @@ Notion Cite 是一个独立的浏览器扩展，尝试把这套工作流带到 N
 搜索文献 → 点击复制引用 → 回到 Notion 正文按 Cmd/Ctrl + V（保留超链接） → 点击「预览参考文献」 → 确认后点击「创建 / 更新自动 References」。
 
 首次创建后，保持侧边栏打开，并启用「自动跟随当前 Notion 页面」与「自动维护已有 References」。插件只维护自己创建的折叠区块；不要在该区块中手写内容。旧的手动 References 不会被删除。
+
+### 多篇联合引用与合并（v0.5）
+
+- 跨搜索勾选至少两篇文献，点击「复制联合 APA 引用」，正常粘贴。例如 `(Able, 2020; Zed, 2025)`。每篇保留独立链接。
+- 将带 Notion Cite 标记的独立 URL 或未修改的独立 APA 引用放在同一段落，中间仅用空格、逗号或分号。点击「合并相邻引用 / URL」，预览、取消不需要的段落，再确认。
+- 不跨正文、换行、不同区块、书签、已有联合引文或复杂富文本合并。旧 v0.4 无法识别新联合引文标记，请同步升级各电脑。完整 CSL 消歧、页码、同作者压缩尚未支持。相同作者—年份的不同文献拒绝合并。
 
 [查看完整中文配置步骤与排错说明](docs/README.zh-CN.md)
 
@@ -133,12 +141,14 @@ Notion Cite is an experimental Manifest V3 browser extension for research writin
 
 **Cite:** Search a paper, copy the citation, then paste into Notion normally (not as plain text). Click **预览参考文献** (Preview references), then **创建 / 更新自动 References** (Create/update managed references). Keep the panel open and enable page following and automatic maintenance.
 
+**Multiple citations:** Select papers across searches and click 复制联合 APA 引用 (Copy combined APA citation). Click 合并相邻引用 / URL (Merge adjacent citations) to preview and merge adjacent marked URLs or unchanged individual APA links within one rich-text block. Upgrade all computers before using the new cluster marker.
+
 **Upgrade:** Keep the original unpacked extension directory, replace its files and reload in Chrome. Local settings normally remain intact.
 
 ## 使用限制与隐私 · Limitations & privacy
 
 - 仅支持个人 Zotero 文献库，每页最多 50 篇不同文献、1,000 个区块；不遍历子页面、数据库和 synced blocks。/ Personal libraries only; up to 50 unique items and 1,000 blocks per page.
-- 尚不支持多篇联合引用、页码和全篇同作者同年消歧。/ No citation clusters, locators or full-document same-author/year disambiguation yet.
+- 已支持独立链接的联合引文；尚不支持页码、完整 CSL 消歧及同作者压缩。/ Citation groups supported; no locators or full CSL disambiguation yet.
 - 文内引用需手动富文本粘贴，不是 Word 式原生编辑器插件。/ Rich-text paste is required; no native editor integration.
 - 密钥保存在本地扩展存储，并非加密保险库。引用链接含 Zotero 用户 ID 和文献标识，不含密钥。公开共享页面前请注意这些标识。/ Local extension storage is not an encrypted vault. Citation links contain user and item identifiers, not secrets.
 - 自动维护仅更新插件托管区块；并发编辑仍可能产生部分写入。/ Managed blocks only; concurrent writes can race.
@@ -166,7 +176,7 @@ node --check background.js
 
 - 更简单的账号授权流程（OAuth 可行性评估）
 - 完善中英文界面
-- 多篇联合引用与 APA 同作者同年消歧
+- 完整 CSL 联合引文规则与 APA 同作者同年消歧
 - 减少手动粘贴步骤
 
 以上为计划方向，不代表当前版本已实现。

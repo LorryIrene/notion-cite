@@ -1,3 +1,10 @@
+# v0.5.0 — Citation groups
+
+- Select papers across searches; copy a combined APA citation with independent links.
+- Preview and merge adjacent marked URLs or unchanged APA links within a block; deselect paragraphs before confirming.
+- Upgrade all devices before using the new cluster marker; old individual links remain supported.
+- Full CSL disambiguation, locators and cross-block merging are not supported.
+
 # Changelog
 
 ## 0.4.0 — guided setup (release candidate)
