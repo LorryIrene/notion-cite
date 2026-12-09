@@ -7,7 +7,7 @@
 **在 Notion 中写作，用 Zotero 管理引用。**  
 Write in Notion. Cite with Zotero.
 
-![Version](https://img.shields.io/badge/version-0.5.1-236550)
+![Version](https://img.shields.io/badge/version-0.5.2-236550)
 ![Chrome](https://img.shields.io/badge/Chrome-116%2B-4285F4)
 ![APA](https://img.shields.io/badge/citation-APA%207-163e3a)
 [![Tests](https://github.com/LorryIrene/notion-cite/actions/workflows/test.yml/badge.svg)](https://github.com/LorryIrene/notion-cite/actions/workflows/test.yml)
@@ -26,7 +26,7 @@ Write in Notion. Cite with Zotero.
 Notion Cite 是一个独立的浏览器扩展，尝试把这套工作流带到 Notion 网页端。不需要自建服务器，也不需要 Better BibTeX。
 
 > [!NOTE]
-> 当前版本为 **v0.5.1 实验版**。支持 Chrome 116+ 的手动安装，尚未上架 Chrome Web Store。建议先在空白 Notion 页面测试；投稿前请独立核对文献格式。
+> 当前版本为 **v0.5.2 实验版**。支持 Chrome 116+ 的手动安装，尚未上架 Chrome Web Store。建议先在空白 Notion 页面测试；投稿前请独立核对文献格式。
 
 ## 一眼看懂 · How it works
 
@@ -90,9 +90,15 @@ Notion Cite 是一个独立的浏览器扩展，尝试把这套工作流带到 N
 - 将带 Notion Cite 标记的独立 URL 或未修改的独立 APA 引用放在同一段落，中间仅用空格、逗号或分号。点击「合并相邻引用 / URL」，预览、取消不需要的段落，再确认。
 - 不跨正文、换行、不同区块、书签、已有联合引文或复杂富文本合并。旧 v0.4 无法识别新联合引文标记，请同步升级各电脑。完整 CSL 消歧、页码、同作者压缩尚未支持。相同作者—年份的不同文献拒绝合并。
 
-### 选中指定引用再合并（v0.5.1）
+### 选中指定引用再合并（v0.5.2）
 
 在 Notion 网页正文中拖选同一段落内的两个或多个完整引用（URL、APA 或完整联合引文），保持选区，点击侧边栏「合并选中引用 / URL」，核对预览，再确认更新。仅替换选中的文字，不合并未选中的相邻引用。已有联合引文须连同完整括号选中。不能跨区块、包含普通正文、切断链接或处理无法唯一匹配的选区。升级后先刷新 Notion 网页。选区读取依赖 Notion 编辑器 DOM，尚未完成真实浏览器端到端验证。
+
+### 模糊搜索与相关性排序（v0.5.2）
+
+可输入不完整的标题、作者、年份、关键词或 DOI，例如 `Kolla 2020 sleep`、`alcohol craving`，无需完整标题或固定词序。支持英文拼写近似、大小写与重音归一化、中文子串匹配。标题、作者、年份权重较高，期刊、标签及摘要辅助匹配；全部关键词匹配优先于部分匹配，精确 DOI 优先显示。每次最多显示前 40 条。
+
+首次搜索分页读取个人 Zotero 云端库元数据，在当前侧边栏内存中缓存 5 分钟，之后本地匹配；超过 3,000 条顶层记录时，索引最近修改的 3,000 条，并补充原始关键词及最多三个拆分词的云端检索，可能遗漏较早的文献。可点击「刷新文献索引」更新同步后的文献。无第三方后端，无持久化文献索引；不检索 PDF 全文。真实大型文献库性能及 API 兼容性尚待验证。
 
 [查看完整中文配置步骤与排错说明](docs/README.zh-CN.md)
 
@@ -147,7 +153,9 @@ Notion Cite is an experimental Manifest V3 browser extension for research writin
 
 **Multiple citations:** Select papers across searches and click 复制联合 APA 引用 (Copy combined APA citation). Click 合并相邻引用 / URL (Merge adjacent citations) to preview and merge adjacent marked URLs or unchanged individual APA links within one rich-text block. Upgrade all computers before using the new cluster marker.
 
-**Merge selection (v0.5.1):** Refresh the Notion tab after upgrading. Select two or more complete linked citations within one editable block (include the parentheses of existing citation groups), click 合并选中引用 / URL, review and confirm. Only the exact selected range is replaced. Ambiguous or partial selections are rejected. Live editor compatibility is experimental.
+**Merge selection (v0.5.2):** Refresh the Notion tab after upgrading. Select two or more complete linked citations within one editable block (include the parentheses of existing citation groups), click 合并选中引用 / URL, review and confirm. Only the exact selected range is replaced. Ambiguous or partial selections are rejected. Live editor compatibility is experimental.
+
+**Fuzzy search:** Enter partial titles, authors, years, keywords or DOI. Up to 40 hits are ranked by relevance. A five-minute, in-memory metadata index covers up to 3,000 recently modified top-level records, with supplemental Zotero queries for larger libraries. Click 刷新文献索引 to refresh. No PDF full-text search or external search service.
 
 **Upgrade:** Keep the original unpacked extension directory, replace its files and reload in Chrome. Local settings normally remain intact.
 

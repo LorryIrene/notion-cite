@@ -10,5 +10,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node test.cjs && node onboarding.test.cjs
-      - run: node --check popup.js && node --check onboarding.js && node --check background.js && node --check selection.js
+      - run: node test.cjs && node onboarding.test.cjs && node search.test.cjs
+      - run: node --check popup.js && node --check onboarding.js && node --check background.js && node --check selection.js && node --check search.js

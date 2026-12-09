@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Notion Cite",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Zotero citations in Notion: guided setup, citation groups, selection merging and automatic references.",
   "permissions": [
     "storage",

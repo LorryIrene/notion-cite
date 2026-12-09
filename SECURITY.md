@@ -8,3 +8,5 @@
 - Before making this repository public, configure a private security contact or GitHub private vulnerability reporting. Never disclose secrets in public reports. A formal third-party security audit has not been performed.
 
 - The Notion-only isolated content script keeps a short-lived text selection in tab memory; no credential access, persistent storage, analytics, network calls or DOM writes. Selection is retrieved only when the user clicks merge; the extension verifies the exact selected API text before previewing a write. Notion DOM compatibility is experimental.
+
+- Fuzzy search reads Zotero metadata (titles, creators, tags, DOI and available abstracts) into a bounded five-minute side-panel memory cache. No persistent library index, PDF download, third-party search service or new permissions. Supplemental queries are sent only to Zotero's official API.

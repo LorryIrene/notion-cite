@@ -8,3 +8,5 @@ select{font:inherit;width:100%;padding:8px;border:1px solid #d1dbd6;border-radiu
 #onboarding:not([hidden])~details,#onboarding:not([hidden])~section{display:none}
 
 #selectionBar{background:#f2f6f3;border:1px solid #dbe4de;border-radius:8px;padding:9px;margin:10px 0}#selectedItems{max-height:140px;overflow:auto}.selected-item{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px}.pick-paper{display:flex;align-items:flex-start;gap:8px;cursor:pointer;margin:0 0 5px}.pick-paper input{width:auto;margin:4px 0 0;accent-color:#236550}.pick-paper span{min-width:0;overflow-wrap:anywhere}.before-merge{color:#68736e;overflow-wrap:anywhere;font-size:11px}.after-merge{color:#236550;font-weight:600;overflow-wrap:anywhere}
+
+.search-meta{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0}.search-meta span{flex:1}.search-meta button{flex:none}.match-note{color:#236550;font-size:10px;margin-top:3px}

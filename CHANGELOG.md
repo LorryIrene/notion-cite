@@ -1,3 +1,10 @@
+# v0.5.2 — Fuzzy literature search
+
+- Rank exact DOI, author/title/year matches, partial terms and spelling approximations; support mixed queries, accents, case and Chinese substrings.
+- Cache a bounded metadata index in side-panel memory for five minutes; supplement large libraries with server queries. Display up to 40 ranked hits, then retrieve APA citations only for these hits.
+- Manual index refresh; preserve multi-selection and existing citation/bibliography workflows. No new permissions or third-party service.
+- Add 11 search logic tests; live library performance and browser integration remain unverified.
+
 # v0.5.1 — Merge selected citations
 
 - Select two or more complete citations in one Notion editor block, then preview and confirm a selection-only merge. Existing complete groups can be included; adjacent unselected links stay unchanged.
