@@ -7,7 +7,7 @@
 **在 Notion 中写作，用 Zotero 管理引用。**  
 Write in Notion. Cite with Zotero.
 
-![Version](https://img.shields.io/badge/version-0.5.0-236550)
+![Version](https://img.shields.io/badge/version-0.5.1-236550)
 ![Chrome](https://img.shields.io/badge/Chrome-116%2B-4285F4)
 ![APA](https://img.shields.io/badge/citation-APA%207-163e3a)
 [![Tests](https://github.com/LorryIrene/notion-cite/actions/workflows/test.yml/badge.svg)](https://github.com/LorryIrene/notion-cite/actions/workflows/test.yml)
@@ -26,7 +26,7 @@ Write in Notion. Cite with Zotero.
 Notion Cite 是一个独立的浏览器扩展，尝试把这套工作流带到 Notion 网页端。不需要自建服务器，也不需要 Better BibTeX。
 
 > [!NOTE]
-> 当前版本为 **v0.5.0 实验版**。支持 Chrome 116+ 的手动安装，尚未上架 Chrome Web Store。建议先在空白 Notion 页面测试；投稿前请独立核对文献格式。
+> 当前版本为 **v0.5.1 实验版**。支持 Chrome 116+ 的手动安装，尚未上架 Chrome Web Store。建议先在空白 Notion 页面测试；投稿前请独立核对文献格式。
 
 ## 一眼看懂 · How it works
 
@@ -51,7 +51,7 @@ Notion Cite 是一个独立的浏览器扩展，尝试把这套工作流带到 N
 | 常驻侧边栏 / Side panel | 连续检索文献，无需反复打开插件 |
 | 可追踪 APA 7 / Trackable citations | 默认作者—年份超链接；可选 Zotero URL |
 | 多篇联合引用 / Citation groups | 跨搜索勾选文献，复制一个 APA 组合；每篇保留独立链接 |
-| 合并独立引用 / Merge citations | 预览并合并同段落相邻的旧 URL 或独立 APA 引用 |
+| 合并选中引用 / Merge selection | 拖选指定 URL、APA 或完整联合引文，仅预览并替换选区；亦可扫描相邻引用 |
 | 自动参考文献 / Bibliography | 预览、生成、去重、排序；约每 30 秒检查变化 |
 | 首次配置向导 / Guided setup | 自动获取 Zotero User ID，分步验证密钥和页面授权 |
 | 跨设备 / Cross-device | 引用和 References 随 Notion 正文同步 |
@@ -89,6 +89,10 @@ Notion Cite 是一个独立的浏览器扩展，尝试把这套工作流带到 N
 - 跨搜索勾选至少两篇文献，点击「复制联合 APA 引用」，正常粘贴。例如 `(Able, 2020; Zed, 2025)`。每篇保留独立链接。
 - 将带 Notion Cite 标记的独立 URL 或未修改的独立 APA 引用放在同一段落，中间仅用空格、逗号或分号。点击「合并相邻引用 / URL」，预览、取消不需要的段落，再确认。
 - 不跨正文、换行、不同区块、书签、已有联合引文或复杂富文本合并。旧 v0.4 无法识别新联合引文标记，请同步升级各电脑。完整 CSL 消歧、页码、同作者压缩尚未支持。相同作者—年份的不同文献拒绝合并。
+
+### 选中指定引用再合并（v0.5.1）
+
+在 Notion 网页正文中拖选同一段落内的两个或多个完整引用（URL、APA 或完整联合引文），保持选区，点击侧边栏「合并选中引用 / URL」，核对预览，再确认更新。仅替换选中的文字，不合并未选中的相邻引用。已有联合引文须连同完整括号选中。不能跨区块、包含普通正文、切断链接或处理无法唯一匹配的选区。升级后先刷新 Notion 网页。选区读取依赖 Notion 编辑器 DOM，尚未完成真实浏览器端到端验证。
 
 [查看完整中文配置步骤与排错说明](docs/README.zh-CN.md)
 
@@ -142,6 +146,8 @@ Notion Cite is an experimental Manifest V3 browser extension for research writin
 **Cite:** Search a paper, copy the citation, then paste into Notion normally (not as plain text). Click **预览参考文献** (Preview references), then **创建 / 更新自动 References** (Create/update managed references). Keep the panel open and enable page following and automatic maintenance.
 
 **Multiple citations:** Select papers across searches and click 复制联合 APA 引用 (Copy combined APA citation). Click 合并相邻引用 / URL (Merge adjacent citations) to preview and merge adjacent marked URLs or unchanged individual APA links within one rich-text block. Upgrade all computers before using the new cluster marker.
+
+**Merge selection (v0.5.1):** Refresh the Notion tab after upgrading. Select two or more complete linked citations within one editable block (include the parentheses of existing citation groups), click 合并选中引用 / URL, review and confirm. Only the exact selected range is replaced. Ambiguous or partial selections are rejected. Live editor compatibility is experimental.
 
 **Upgrade:** Keep the original unpacked extension directory, replace its files and reload in Chrome. Local settings normally remain intact.
 

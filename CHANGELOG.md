@@ -1,3 +1,9 @@
+# v0.5.1 — Merge selected citations
+
+- Select two or more complete citations in one Notion editor block, then preview and confirm a selection-only merge. Existing complete groups can be included; adjacent unselected links stay unchanged.
+- Reject partial links, ambiguous repeated text, ordinary prose, cross-block selections and stale API contents. Refresh the Notion tab after upgrading.
+- Add a Notion-only content script to read the selection, without network or persistent storage. Live DOM compatibility remains unverified.
+
 # v0.5.0 — Citation groups
 
 - Select papers across searches; copy a combined APA citation with independent links.

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Notion Cite",
-  "version": "0.5.0",
-  "description": "Zotero citations in Notion: guided setup, APA citation groups, merge adjacent citations, automatic references.",
+  "version": "0.5.1",
+  "description": "Zotero citations in Notion: guided setup, citation groups, selection merging and automatic references.",
   "permissions": [
     "storage",
     "activeTab",
@@ -35,5 +35,19 @@
   },
   "background": {
     "service_worker": "background.js"
-  }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.notion.so/*",
+        "https://notion.so/*",
+        "https://app.notion.com/*",
+        "https://*.notion.site/*"
+      ],
+      "js": [
+        "selection.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
 }

@@ -70,5 +70,84 @@ function planMerge(rt,user,labels){
  return {rt:out,groups};
 }
 
-const api={citationBody,clusterParts,clusterRich,planMerge,link,parseLink,pageId,notionPageUrl,escape,scan,writable,REF_MARK,REF_TITLE,isManaged,managedBlocks,sameRefs,rtSignature,planRefs};if(typeof module!=='undefined')module.exports=api;else root.CiteCore=api;
+
+// Locate the exact user-selected text within one API block. Never guess offsets
+// or expand a selection to adjacent citations. Reject repeated matches.
+function selectedSpan(rt,user,selection){
+ if(!Array.isArray(rt)||!rt.every(r=>r.type==='text'&&typeof r.text?.content==='string'))throw Error('选区所在区块含复杂富文本，暂不能安全合并。');
+ const wanted=String(selection||'').replace(/^[ \t\u00a0]+|[ \t\u00a0]+$/g,'');
+ if(!wanted||/[\r\n]/.test(wanted)||wanted.length>20000)throw Error('请选择同一段落内完整的两个或多个引用，不要跨行。');
+ const full=rt.map(r=>r.text.content).join(''),start=full.indexOf(wanted);
+ if(start<0||full.indexOf(wanted,start+1)!==-1)throw Error('选中文字与 Notion API 正文不一致，或在此段重复出现。请重新选择完整引用；必要时刷新页面。');
+ const end=start+wanted.length,before=[],after=[],picked=[],parts=[];
+ let pos=0,depth=0;
+ function delimiters(t){
+  if(!/^[ \t\u00a0,;，；()（）]*$/.test(t))throw Error('选区包含普通正文或不支持的分隔符，请仅选择引用。');
+  for(const c of t){if(c==='('||c==='（')depth++;else if(c===')'||c==='）'){if(--depth<0)throw Error('请选中联合引文的完整括号。');}}
+ }
+ function add(c,display,annotations){
+  if(!c||c.user!==String(user))throw Error('选区包含不属于当前 Zotero 文献库的链接。');
+  if(annotations?.code)throw Error('不能合并代码格式中的引用。');
+  if(c.part&&depth<1)throw Error('请连同已有联合引文的整个括号一起选中。');
+  parts.push({key:c.key,part:!!c.part,display,annotations});
+ }
+ for(const r of rt){
+  const t=r.text.content,lo=pos,hi=pos+t.length;pos=hi;
+  if(hi<=start){before.push(writable(r));continue;}
+  if(lo>=end){after.push(writable(r));continue;}
+  const a=Math.max(0,start-lo),b=Math.min(t.length,end-lo),url=r.text.link?.url;
+  if(url&&(a!==0||b!==t.length))throw Error('选区切断了超链接，请完整选中每条引用。');
+  if(a>0)before.push(textRun(t.slice(0,a),null,r.annotations));
+  if(b<t.length)after.push(textRun(t.slice(b),null,r.annotations));
+  const piece=t.slice(a,b);picked.push(piece);
+  if(url){
+   const c=parseLink(url);
+   if(!c)throw Error('选区包含非 Notion Cite 链接。');
+   // Parentheses attached to a malformed cluster member are recognized, but
+   // the visible member must still match its Zotero citation in the next step.
+   let display=piece;
+   if(c.part){
+    const opening=display.match(/^[ \t]*[(（]/)?.[0]||'';
+    if(opening){delimiters(opening);display=display.slice(opening.length);}
+    const closing=display.match(/[)）][ \t]*$/)?.[0]||'';
+    if(closing)display=display.slice(0,-closing.length);
+    add(c,display,r.annotations);if(closing)delimiters(closing);
+   }else{
+    // Normal single APA citations are balanced by themselves. A pasted single
+    // citation inside an existing cluster may instead have one trailing ')'.
+    let stripped=display.trim();
+    if(depth>0&&!stripped.startsWith('(')&&/[)）]$/.test(stripped)){
+     add(c,stripped.slice(0,-1),r.annotations);delimiters(stripped.slice(-1));
+    }else add(c,display,r.annotations);
+   }
+  }else{
+   const pattern=/https:\/\/www\.zotero\.org\/users\/\d+\/items\/[A-Z0-9]{8}#notion-cite-v1(?![\w-])/g;
+   let cur=0;for(const m of piece.matchAll(pattern)){delimiters(piece.slice(cur,m.index));add(parseLink(m[0]),m[0],r.annotations);cur=m.index+m[0].length;}delimiters(piece.slice(cur));
+  }
+ }
+ if(depth!==0)throw Error('选区的括号不完整，请选中完整引文组。');
+ const keys=[...new Set(parts.map(p=>p.key))];if(keys.length<2)throw Error('请选中至少两篇不同的 Notion Cite 文献。');
+ // Prevent selection of a partial raw URL (e.g. selecting only the marker prefix).
+ if(/[\w-]/.test(full[end]||'')&&/notion-cite-v1$/.test(wanted))throw Error('选区切断了 URL，请完整选择。');
+ if(keys.length>50)throw Error('一次最多合并 50 篇不同文献。');
+ return {before,after,parts,keys,old:picked.join('')};
+}
+function planSelectedMerge(rt,user,selection,labels){
+ const s=selectedSpan(rt,user,selection);
+ const items=s.parts.map(p=>{
+  const citation=labels.get(p.key);if(!citation)throw Error('未找到选中的文献。');
+  const body=citationBody(citation),display=p.display.trim();
+  // Only expected author/year or the exact URL; allow punctuation accidentally
+  // attached to a cluster member, never drop page locators or ordinary text.
+  const clean=display.replace(/[,;，；][ \t]*$/,'');
+  if(display!==link(user,p.key)&&display!==citation&&clean!==body)
+   throw Error('选区包含已修改的引文文字或页码，不能安全合并。');
+  return {key:p.key,citation,annotations:p.annotations};
+ });
+ const next=clusterRich(user,items),out=[...s.before,...next,...s.after];
+ if(out.length>100||out.some(r=>r.type==='text'&&r.text.content.length>2000))throw Error('合并后超出 Notion 富文本限制，请拆分段落。');
+ return {rt:out,keys:s.keys,old:s.old,next:next.map(r=>r.text.content).join('')};
+}
+
+const api={selectedSpan,planSelectedMerge,citationBody,clusterParts,clusterRich,planMerge,link,parseLink,pageId,notionPageUrl,escape,scan,writable,REF_MARK,REF_TITLE,isManaged,managedBlocks,sameRefs,rtSignature,planRefs};if(typeof module!=='undefined')module.exports=api;else root.CiteCore=api;
 })(globalThis);
