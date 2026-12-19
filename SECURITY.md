@@ -12,3 +12,5 @@
 - Fuzzy search reads Zotero metadata (titles, creators, tags, DOI and available abstracts) into a bounded five-minute side-panel memory cache. No persistent library index, PDF download, third-party search service or new permissions. Supplemental queries are sent only to Zotero's official API.
 
 - Collection scope uses read-only official Zotero collection endpoints. Only the last selected collection key, account identifier and descendants preference are saved locally; collection names and metadata stay in side-panel memory (up to three temporary indexes, five-minute freshness). No additional permissions or third-party services.
+
+- Recently added papers use bounded read-only official Zotero requests in the current search scope; list contents remain in side-panel memory, with no additional persistent metadata or permissions.

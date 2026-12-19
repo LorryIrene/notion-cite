@@ -2,7 +2,7 @@
 const C=CiteCore,$=id=>document.getElementById(id);let cfg={},snapshot=null,changes=null,busy=false,followPending=false,followEpoch=0,autoSignature=null,lastAuto=0;
 function status(s,err=false){$('status').textContent=s;$('status').className=err?'error':'ok';}
 function node(tag,text,cls){let n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
-function buttons(){let valid=false;try{C.pageId($('page').value);valid=true;}catch{} for(let id of ['scan','bib','refresh','syncBib','mergeCites','mergeSelected'])$(id).disabled=busy||!valid;for(let id of ['collectionScope','reloadCollections','refreshSearchIndex','query'])$(id).disabled=busy;$('includeSubcollections').disabled=busy||!$('collectionScope').value||$('collectionScope').value==='__missing__';$('searchSubmit').disabled=busy||$('collectionScope').value==='__missing__';}
+function buttons(){let valid=false;try{C.pageId($('page').value);valid=true;}catch{} for(let id of ['scan','bib','refresh','syncBib','mergeCites','mergeSelected'])$(id).disabled=busy||!valid;for(let id of ['collectionScope','reloadCollections','refreshSearchIndex','refreshRecent','query'])$(id).disabled=busy;$('includeSubcollections').disabled=busy||!$('collectionScope').value||$('collectionScope').value==='__missing__';$('searchSubmit').disabled=busy||$('collectionScope').value==='__missing__';}
 function reset(){autoSignature=null;$('autoHint').textContent='';snapshot=null;changes=null;buttons();$('scanResult').replaceChildren();$('preview').replaceChildren();$('bibPreview').replaceChildren();$('confirmRow').hidden=true;}
 async function run(fn){if(busy||wizBusy)return;busy=true;buttons();$('page').disabled=true;$('follow').disabled=true;try{await fn();}catch(e){status(e.message||String(e),true);}finally{busy=false;$('page').disabled=false;$('follow').disabled=false;buttons();if(followPending){followPending=false;await followCurrent();}}}
 function requireZ(){if(!/^\d+$/.test(cfg.uid||'')||!cfg.zk)throw Error('请先保存 Zotero User ID 和只读 API Key。');}
@@ -26,9 +26,9 @@ function renderSelection(){
  $('selectionCount').textContent='已选 '+selected.size+' 篇（可跨搜索保留）';
  $('copyCluster').disabled=selected.size<2;$('clearSelection').disabled=!selected.size;$('selectedItems').replaceChildren();
  for(const [key,p] of selected){let row=node('div',undefined,'selected-item'),b=node('button','移除','secondary compact');b.type='button';b.onclick=()=>{selected.delete(key);renderSelection();};row.append(node('span',p.citation),b);$('selectedItems').append(row);}
- for(const cb of $('results').querySelectorAll('input[data-key]'))cb.checked=selected.has(cb.dataset.key);
+ for(const cb of document.querySelectorAll('#results input[data-key], #recentResults input[data-key]'))cb.checked=selected.has(cb.dataset.key);
 }
-function clearSelection(clearResults=false){selected.clear();if(clearResults)$('results').replaceChildren();renderSelection();}
+function clearSelection(clearResults=false){selected.clear();if(clearResults){$('results').replaceChildren();$('recentResults').replaceChildren();}renderSelection();}
 $('clearSelection').onclick=()=>clearSelection();
 $('copyCluster').onclick=()=>run(async()=>{
  requireZ();let rt=C.clusterRich(cfg.uid,[...selected.values()]);
@@ -46,7 +46,7 @@ function clearCollections(){
  $('collectionScope').replaceChildren(new Option('全部文献库',''));
  $('includeSubcollections').checked=true;
  $('collectionHint').textContent='连接 Zotero 后可加载分类。';
- $('searchInfo').textContent='';
+ $('searchInfo').textContent='';$('recentResults').replaceChildren();$('recentHint').textContent='连接 Zotero 后自动显示最近添加的文献。';
 }
 async function honorBackoff(r){let b=Number(r.headers.get('Backoff'));if(Number.isFinite(b)&&b>0){if(b>15)throw Error('Zotero 请求退避时间较长，请稍后重新搜索。');await new Promise(resolve=>setTimeout(resolve,b*1000));}}
 async function collectionPage(path,params){
@@ -60,7 +60,7 @@ function saveScope(){
 function scopeChanged(){
  $('results').replaceChildren();$('searchInfo').textContent='';saveScope();
  $('collectionHint').textContent=$('collectionScope').value?'仅检索此分类'+($('includeSubcollections').checked?'及其子分类':'')+'。':'检索整个个人文献库。';
- buttons();
+ buttons();$('recentPanel').open=true;run(loadRecent);
 }
 $('collectionScope').onchange=scopeChanged;$('includeSubcollections').onchange=scopeChanged;
 async function loadCollections(){
@@ -75,7 +75,7 @@ async function loadCollections(){
   select.value=valid?old.key:'';$('includeSubcollections').checked=old?.uid===cfg.uid?old.descendants!==false:true;
   if(old?.uid===cfg.uid&&old.key&&!valid){select.add(new Option('原分类已不存在，请重新选择','__missing__'));select.value='__missing__';$('collectionHint').textContent='原分类已不存在，请重新选择，未扩大搜索范围。';}
   else $('collectionHint').textContent=rows.length?'已加载 '+rows.length+' 个分类，可限定搜索范围。':'个人文献库暂未同步任何分类。';
-  invalidateIndex();$('results').replaceChildren();$('searchInfo').textContent='';buttons();
+  invalidateIndex();$('results').replaceChildren();$('searchInfo').textContent='';buttons();await loadRecent();
  }catch(e){$('collectionHint').textContent='分类加载失败：'+e.message+'；可点击刷新分类重试。';throw e;}
 }
 $('reloadCollections').onclick=()=>run(async()=>{await loadCollections();status('分类已刷新。');});
@@ -109,16 +109,45 @@ async function searchRanked(query,paths){
  return {items:top.map(x=>({item:byKey.get(x.item.key),rank:x})).filter(x=>x.item?.citation&&x.item?.data?.title),total:ranked.length,complete:index.complete,count:index.count};
 }
 $('refreshSearchIndex').onclick=()=>{if(busy||wizBusy)return;invalidateIndex();$('searchInfo').textContent='索引已清空，下次搜索将重新读取当前范围。';if($('query').value.trim())$('searchForm').requestSubmit();};
-$('searchForm').onsubmit=e=>{e.preventDefault();run(async()=>{
- requireZ();const query=$('query').value.trim();if(!CiteSearch.queryTokens(query).length)throw Error('请输入标题、作者、年份、关键词或 DOI。');$('results').replaceChildren();$('searchInfo').textContent='';status('正在搜索并排序…');let uid=cfg.uid;const scope=$('collectionScope').value,paths=CiteCollections.scopePaths(collections,scope,$('includeSubcollections').checked),scopeName=scope?collections.find(c=>c.key===scope).path+($('includeSubcollections').checked?'（含子分类）':''):'全部文献库',result=await searchRanked(query,paths);
- for(let {item,rank} of result.items){
+function renderPapers(container,entries,uid){
+ for(let {item,detail} of entries){
   if(!item.data?.title||!item.citation||!item.key)continue;let t=citation(item),r=node('div',undefined,'result'),label=node('label',undefined,'pick-paper'),cb=node('input');
   cb.type='checkbox';cb.dataset.key=item.key;cb.checked=selected.has(item.key);
-  let meta=node('span');meta.append(node('strong',item.data.title),node('small',t),node('small',rank.kind,'match-note'));label.append(cb,meta);r.append(label);
+  let meta=node('span');meta.append(node('strong',item.data.title),node('small',t),node('small',detail,'match-note'));label.append(cb,meta);r.append(label);
   cb.onchange=()=>{if(cfg.uid!==uid){cb.checked=false;return;}if(cb.checked){if(selected.size>=50){cb.checked=false;status('一次最多选择 50 篇文献。',true);return;}selected.set(item.key,{key:item.key,citation:t});}else selected.delete(item.key);renderSelection();};
-  let b=node('button','复制可追踪引用');b.onclick=()=>run(async()=>{if(cfg.uid!==uid)throw Error('文献库已切换，请重新搜索。');let u=C.link(uid,item.key),display=$('insertMode').value==='url'?u:t;await copy('<a href="'+C.escape(u)+'">'+C.escape(display)+'</a>',display);for(let x of $('results').querySelectorAll('button')){x.textContent='复制可追踪引用';x.classList.remove('copied');}b.textContent='✓ 已复制';b.classList.add('copied');status('已复制引用。点击 Notion 正文并正常粘贴。');});
-  r.append(b);$('results').append(r);
+  let b=node('button','复制可追踪引用');b.onclick=()=>run(async()=>{if(cfg.uid!==uid)throw Error('文献库已切换，请重新搜索。');let u=C.link(uid,item.key),display=$('insertMode').value==='url'?u:t;await copy('<a href="'+C.escape(u)+'">'+C.escape(display)+'</a>',display);for(let x of document.querySelectorAll('#results button, #recentResults button')){x.textContent='复制可追踪引用';x.classList.remove('copied');}b.textContent='✓ 已复制';b.classList.add('copied');status('已复制引用。点击 Notion 正文并正常粘贴。');});
+  r.append(b);container.append(r);
  }
+}
+
+let lastRecent=0;
+function recentDate(item){const d=new Date(item.data.dateAdded);return Number.isFinite(d.getTime())?'添加于 '+d.toLocaleDateString('zh-CN'):'最近添加';}
+async function loadRecent(){
+ const container=$('recentResults'),hint=$('recentHint');container.replaceChildren();
+ if(!cfg.uid||!cfg.zk){hint.textContent='连接 Zotero 后自动显示最近添加的文献。';return;}
+ if($('collectionScope').value==='__missing__'){hint.textContent='请重新选择有效的文献分类。';return;}
+ hint.textContent='正在读取最近添加的文献…';
+ try{
+  const uid=cfg.uid,paths=CiteCollections.scopePaths(collections,$('collectionScope').value,$('includeSubcollections').checked);
+  const result=await CiteRecent.recentItems(collectionPage,paths);
+  let formatted=[];
+  if(result.items.length){
+   formatted=await(await z('items',{itemKey:result.items.map(x=>x.key).join(','),include:'data,citation',style:'apa',limit:result.items.length})).json();
+   if(!Array.isArray(formatted))throw Error('Zotero 返回无效引文数据。');
+  }
+  const ordered=CiteRecent.orderCitations(result.items,formatted);
+  renderPapers(container,ordered.map(item=>({item,detail:recentDate(item)})),uid);
+  renderSelection();lastRecent=Date.now();
+  hint.textContent=(ordered.length?'按入库时间由新到旧 · '+ordered.length+' 篇':'当前范围暂无可引用文献')+(result.complete?'':' · 分类较多或含大量非文献条目，列表可能不完整')+(ordered.length<result.items.length?' · 部分条目未返回 APA 引文':'');
+ }catch(e){container.replaceChildren();hint.textContent='最近添加加载失败：'+e.message+'；可点击刷新重试。';}
+}
+$('refreshRecent').onclick=()=>run(loadRecent);
+$('recentPanel').addEventListener('toggle',()=>{if($('recentPanel').open&&!busy&&!wizBusy&&cfg.uid&&cfg.zk&&Date.now()-lastRecent>60000)run(loadRecent);});
+window.addEventListener('focus',()=>{if($('recentPanel').open&&!busy&&!wizBusy&&$('onboarding').hidden&&cfg.uid&&cfg.zk&&Date.now()-lastRecent>60000)run(loadRecent);});
+
+$('searchForm').onsubmit=e=>{e.preventDefault();run(async()=>{
+ requireZ();const query=$('query').value.trim();if(!CiteSearch.queryTokens(query).length)throw Error('请输入标题、作者、年份、关键词或 DOI。');$('results').replaceChildren();$('searchInfo').textContent='';status('正在搜索并排序…');let uid=cfg.uid;const scope=$('collectionScope').value,paths=CiteCollections.scopePaths(collections,scope,$('includeSubcollections').checked),scopeName=scope?collections.find(c=>c.key===scope).path+($('includeSubcollections').checked?'（含子分类）':''):'全部文献库',result=await searchRanked(query,paths);
+ $('recentPanel').open=false;renderPapers($('results'),result.items.map(({item,rank})=>({item,detail:rank.kind})),uid);
  renderSelection();$('searchInfo').textContent=scopeName+' · 按相关性排序 · 显示 '+$('results').children.length+' / '+result.total+' 条匹配 · 读取 '+result.count+' 条记录'+(result.complete?'':'（达到上限，补充检索可能仍有遗漏）')+'。';status($('results').children.length?'搜索完成，可勾选后联合引用。':'未找到文献，试试更短的关键词或刷新索引。');
 });};
 $('scan').onclick=()=>run(async()=>{reset();status('正在通过 Notion API 扫描页面…');snapshot=await scanNow();renderScan(snapshot);status('扫描完成。');});

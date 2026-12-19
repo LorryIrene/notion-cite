@@ -7,7 +7,7 @@
 **在 Notion 中写作，用 Zotero 管理引用。**  
 Write in Notion. Cite with Zotero.
 
-![Version](https://img.shields.io/badge/version-0.5.3-236550)
+![Version](https://img.shields.io/badge/version-0.5.4-236550)
 ![Chrome](https://img.shields.io/badge/Chrome-116%2B-4285F4)
 ![APA](https://img.shields.io/badge/citation-APA%207-163e3a)
 [![Tests](https://github.com/LorryIrene/notion-cite/actions/workflows/test.yml/badge.svg)](https://github.com/LorryIrene/notion-cite/actions/workflows/test.yml)
@@ -26,7 +26,7 @@ Write in Notion. Cite with Zotero.
 Notion Cite 是一个独立的浏览器扩展，尝试把这套工作流带到 Notion 网页端。不需要自建服务器，也不需要 Better BibTeX。
 
 > [!NOTE]
-> 当前版本为 **v0.5.3 实验版**。支持 Chrome 116+ 的手动安装，尚未上架 Chrome Web Store。建议先在空白 Notion 页面测试；投稿前请独立核对文献格式。
+> 当前版本为 **v0.5.4 实验版**。支持 Chrome 116+ 的手动安装，尚未上架 Chrome Web Store。建议先在空白 Notion 页面测试；投稿前请独立核对文献格式。
 
 ## 一眼看懂 · How it works
 
@@ -48,6 +48,7 @@ Notion Cite 是一个独立的浏览器扩展，尝试把这套工作流带到 N
 
 | 功能 | 说明 |
 | :--- | :--- |
+| 最近添加 / Recently added | 自动展示当前范围最近入库的 8 篇，一键复制或多选 |
 | 分类筛选 / Collection scope | 直接限定 Zotero 文件夹及可选子分类，减少索引范围 |
 | 常驻侧边栏 / Side panel | 连续检索文献，无需反复打开插件 |
 | 可追踪 APA 7 / Trackable citations | 默认作者—年份超链接；可选 Zotero URL |
@@ -107,6 +108,12 @@ Notion Cite 是一个独立的浏览器扩展，尝试把这套工作流带到 N
 
 分类列表自动加载，可点击「刷新分类」获取新同步的文件夹。记住当前账号上次选择的分类与子分类偏好；分类被删除时要求重新选择，不自动扩大范围。最多缓存三个范围各五分钟，每个范围读取最多 3,000 条记录，超限时仅在未完整读取的所选分类内补充至多 12 次云端关键词查询，仍可能遗漏文献。搜索结果最多显示 40 条；参考文献维护仍识别整页，不受检索分类影响。真实账户速度尚待验证。
 
+### 最近添加的文献（v0.5.4）
+
+打开已连接 Zotero 的侧边栏时，「最近添加的文献」默认展开，自动读取当前搜索范围内最近入库的最多 8 篇文献（按 Zotero dateAdded 降序，而非发表或修改日期）。切换分类或子分类时更新；点击「刷新」可读取刚同步的文献，重新展开或侧边栏重新获得焦点且距离上次成功刷新超过一分钟时也会尝试更新。可直接复制可追踪引用，或跨最近列表和搜索结果勾选联合引用。主动搜索会折叠最近列表，避免占用搜索结果空间。
+
+最近列表独立于全库模糊索引；只读取所选范围的最新分页、去重后获取对应 APA 引文。最多访问 16 个分类、每个分类最多 3 页（每页 32 条记录）；超过限制时明确提示可能不完整，不扩大至全库。附件、笔记和批注不作为文献显示。仅显示 Zotero 云端已同步条目，不自动写入正文。真实账户/API 与浏览器体验尚未验证。
+
 [查看完整中文配置步骤与排错说明](docs/README.zh-CN.md)
 
 <a id="faq"></a>
@@ -165,6 +172,8 @@ Notion Cite is an experimental Manifest V3 browser extension for research writin
 **Fuzzy search:** Enter partial titles, authors, years, keywords or DOI. Up to 40 hits are ranked by relevance. A five-minute, in-memory metadata index covers up to 3,000 recently modified top-level records, with supplemental Zotero queries for larger libraries. Click 刷新文献索引 to refresh. No PDF full-text search or external search service.
 
 **Collection scope:** Select a Zotero collection (full hierarchical path) before searching; optionally include descendants. The extension fetches metadata from those collection endpoints only, deduplicates items, ranks fuzzy matches and remembers the last scope for the current account. Bibliography scans remain page-wide. Click 刷新分类 to refresh the collection list.
+
+**Recently added:** The side panel shows up to eight recently added, synced papers within the chosen collection scope, ordered by Zotero dateAdded. Copy or select citations directly; refresh manually after syncing. The list uses bounded newest-first queries, separate from the fuzzy index.
 
 **Upgrade:** Keep the original unpacked extension directory, replace its files and reload in Chrome. Local settings normally remain intact.
 

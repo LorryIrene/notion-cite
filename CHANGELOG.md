@@ -1,3 +1,10 @@
+# v0.5.4 — Recently added papers
+
+- Automatically show up to eight recently added papers within the current Zotero collection scope, ordered by dateAdded; refresh on scope changes, manual refresh and eligible panel focus/reopen.
+- Reuse citation copy and cross-list selection; collapse the recent list during keyword search.
+- Bounded newest-first read-only requests independent of the fuzzy index; deduplicate, exclude non-citable records, warn on incomplete coverage.
+- Six mocked recent-list tests. No new permissions; live browser/API validation remains pending.
+
 # v0.5.3 — Zotero collection-scoped search
 
 - Load personal-library collections with hierarchical paths, optionally include descendants, remember last scope and refresh folders.
