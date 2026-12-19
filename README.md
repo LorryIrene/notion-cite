@@ -7,7 +7,7 @@
 **在 Notion 中写作，用 Zotero 管理引用。**  
 Write in Notion. Cite with Zotero.
 
-![Version](https://img.shields.io/badge/version-0.5.4-236550)
+![Version](https://img.shields.io/badge/version-0.5.5-236550)
 ![Chrome](https://img.shields.io/badge/Chrome-116%2B-4285F4)
 ![APA](https://img.shields.io/badge/citation-APA%207-163e3a)
 [![Tests](https://github.com/LorryIrene/notion-cite/actions/workflows/test.yml/badge.svg)](https://github.com/LorryIrene/notion-cite/actions/workflows/test.yml)
@@ -26,7 +26,7 @@ Write in Notion. Cite with Zotero.
 Notion Cite 是一个独立的浏览器扩展，尝试把这套工作流带到 Notion 网页端。不需要自建服务器，也不需要 Better BibTeX。
 
 > [!NOTE]
-> 当前版本为 **v0.5.4 实验版**。支持 Chrome 116+ 的手动安装，尚未上架 Chrome Web Store。建议先在空白 Notion 页面测试；投稿前请独立核对文献格式。
+> 当前版本为 **v0.5.5 实验版**。支持 Chrome 116+ 的手动安装，尚未上架 Chrome Web Store。建议先在空白 Notion 页面测试；投稿前请独立核对文献格式。
 
 ## 一眼看懂 · How it works
 
@@ -51,7 +51,7 @@ Notion Cite 是一个独立的浏览器扩展，尝试把这套工作流带到 N
 | 最近添加 / Recently added | 自动展示当前范围最近入库的 8 篇，一键复制或多选 |
 | 分类筛选 / Collection scope | 直接限定 Zotero 文件夹及可选子分类，减少索引范围 |
 | 常驻侧边栏 / Side panel | 连续检索文献，无需反复打开插件 |
-| 可追踪 APA 7 / Trackable citations | 默认作者—年份超链接；可选 Zotero URL |
+| 可追踪 APA 7 / Trackable citations | 一键复制括号式、叙述式或 Zotero URL；刷新保留格式 |
 | 多篇联合引用 / Citation groups | 跨搜索勾选文献，复制一个 APA 组合；每篇保留独立链接 |
 | 合并选中引用 / Merge selection | 拖选指定 URL、APA 或完整联合引文，仅预览并替换选区；亦可扫描相邻引用 |
 | 自动参考文献 / Bibliography | 预览、生成、去重、排序；约每 30 秒检查变化 |
@@ -114,6 +114,12 @@ Notion Cite 是一个独立的浏览器扩展，尝试把这套工作流带到 N
 
 最近列表独立于全库模糊索引；只读取所选范围的最新分页、去重后获取对应 APA 引文。最多访问 16 个分类、每个分类最多 3 页（每页 32 条记录）；超过限制时明确提示可能不完整，不扩大至全库。附件、笔记和批注不作为文献显示。仅显示 Zotero 云端已同步条目，不自动写入正文。真实账户/API 与浏览器体验尚未验证。
 
+### 句首与句末引用（v0.5.5）
+
+每篇搜索结果及最近添加文献均有三个按钮：句末（括号式，如 `(Miller et al., 2024)`）、句首（叙述式，如 `Miller et al. (2024)`）和 URL。句首亦可用于句中。英文 APA 双作者括号式使用 &，叙述式使用 and；中文论文可按期刊要求人工检查连接词。常用方式设置只控制按钮高亮，三种均可直接复制。正常富文本粘贴，链接覆盖整条引文。
+
+叙述式使用新标记 `#notion-cite-v1-narrative`，参考文献扫描会识别，刷新引文预览保留其叙述式格式。旧版无法识别该新标记，使用前请升级所有设备，尤其是运行自动 References 的设备。多篇联合引用仍采用括号式；叙述式不会被自动合并，防止破坏句子主语。由 Zotero 返回的单条 APA 引文转换，支持常见年份、年份后缀和无日期格式；复杂作者/日期或含嵌套括号等格式可能无法转换，请人工核查。不改变原始引用身份或文献库数据。
+
 [查看完整中文配置步骤与排错说明](docs/README.zh-CN.md)
 
 <a id="faq"></a>
@@ -174,6 +180,8 @@ Notion Cite is an experimental Manifest V3 browser extension for research writin
 **Collection scope:** Select a Zotero collection (full hierarchical path) before searching; optionally include descendants. The extension fetches metadata from those collection endpoints only, deduplicates items, ranks fuzzy matches and remembers the last scope for the current account. Bibliography scans remain page-wide. Click 刷新分类 to refresh the collection list.
 
 **Recently added:** The side panel shows up to eight recently added, synced papers within the chosen collection scope, ordered by Zotero dateAdded. Copy or select citations directly; refresh manually after syncing. The list uses bounded newest-first queries, separate from the fuzzy index.
+
+**Narrative citations:** Copy parenthetical `(Author, 2024)` or narrative `Author (2024)` citations directly from each result, including recent papers. English APA narrative uses `and` instead of `&`. The new narrative marker preserves formatting during citation refresh; upgrade all devices before use. Combined citations remain parenthetical. Complex CSL labels may require manual review.
 
 **Upgrade:** Keep the original unpacked extension directory, replace its files and reload in Chrome. Local settings normally remain intact.
 

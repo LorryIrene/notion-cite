@@ -25,3 +25,5 @@ const tests=[
  ['network errors do not expose arbitrary original error text',async()=>assert.rejects(O.verifyZotero(KEY,async()=>{throw Error(KEY)}),e=>!e.message.includes(KEY)&&e.message.includes('网络'))]
 ];
 (async()=>{for(const [name,fn] of tests){await fn();console.log('PASS',name);}console.log(`${tests.length} onboarding tests passed (mocked GET endpoints; no live credentials).`);})().catch(e=>{console.error(e);process.exitCode=1;});
+
+const narrativeMode=require('./onboarding.js').defaultMode;require('node:assert/strict').equal(narrativeMode('narrative'),'narrative');

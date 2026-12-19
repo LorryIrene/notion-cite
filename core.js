@@ -3,16 +3,17 @@
 const KEY=/^[A-Z0-9]{8}$/;
 const MARK='notion-cite-v1';
 const PART=MARK+'-part';
+const NARRATIVE=MARK+'-narrative';
 const REF_MARK='https://www.zotero.org/#notion-cite-references-v1';
 const REF_TITLE='References · Notion Cite（自动维护）';
 function isManaged(b){let r=b?.toggle?.rich_text;return b?.type==='toggle'&&r?.length===1&&r[0].text?.content===REF_TITLE&&r[0].text?.link?.url===REF_MARK;}
 function managedBlocks(bs){return bs.filter(isManaged);}
-function rawLinks(t){return String(t||'').match(/https:\/\/www\.zotero\.org\/users\/\d+\/items\/[A-Z0-9]{8}#notion-cite-v1(?![\w-])/g)||[];}
+function rawLinks(t){return String(t||'').match(/https:\/\/www\.zotero\.org\/users\/\d+\/items\/[A-Z0-9]{8}#notion-cite-v1(?:-narrative)?(?![\w-])/g)||[];}
 function sameRefs(a,b){return JSON.stringify([...new Set(a)].sort())===JSON.stringify([...new Set(b)].sort());}
 function rtSignature(rt){return JSON.stringify(rt.map(r=>[r.type,r.text?.content,r.text?.link?.url||null,!!r.annotations?.italic,!!r.annotations?.bold,!!r.annotations?.underline,!!r.annotations?.strikethrough,!!r.annotations?.code,r.annotations?.color||'default']));}
 function planRefs(old,desired){if(old.some(b=>b.type!=='paragraph'||b.has_children||!b.paragraph?.rich_text?.every(r=>r.type==='text')))throw Error('References 中包含非托管内容，请移出该区域后重试。');let patch=[],append=[],remove=[];for(let i=0;i<desired.length;i++){if(!old[i])append.push(desired[i]);else if(rtSignature(old[i].paragraph.rich_text)!==rtSignature(desired[i]))patch.push({id:old[i].id,rt:desired[i]});}for(let i=desired.length;i<old.length;i++)remove.push(old[i].id);return {patch,append,remove};}
-function link(user,key,part=false){if(!/^\d+$/.test(String(user))||!KEY.test(key))throw Error('文献标识无效');return `https://www.zotero.org/users/${user}/items/${key}#${part?PART:MARK}`;}
-function parseLink(raw){try{let u=new URL(raw);let m=u.pathname.match(/^\/users\/(\d+)\/items\/([A-Z0-9]{8})\/?$/);return u.origin==='https://www.zotero.org'&&(u.hash==='#'+MARK||u.hash==='#'+PART)&&m?{user:m[1],key:m[2],...(u.hash==='#'+PART?{part:true}:{})}:null;}catch{return null;}}
+function link(user,key,part=false){if(!/^\d+$/.test(String(user))||!KEY.test(key))throw Error('文献标识无效');return `https://www.zotero.org/users/${user}/items/${key}#${part==='narrative'?NARRATIVE:part?PART:MARK}`;}
+function parseLink(raw){try{let u=new URL(raw);let m=u.pathname.match(/^\/users\/(\d+)\/items\/([A-Z0-9]{8})\/?$/);return u.origin==='https://www.zotero.org'&&(u.hash==='#'+MARK||u.hash==='#'+PART||u.hash==='#'+NARRATIVE)&&m?{user:m[1],key:m[2],...(u.hash==='#'+PART?{part:true}:u.hash==='#'+NARRATIVE?{narrative:true}:{})}:null;}catch{return null;}}
 function pageId(value){let s=String(value||'').trim().split(/[?#]/)[0].replace(/\/$/,'');let m=s.match(/([0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);if(!m)throw Error('无法识别 Notion 页面 ID，请粘贴页面链接（不是数据库视图 ID）。');return m[1].replace(/-/g,'');}
 function notionPageUrl(raw){try{let u=new URL(raw);if(u.protocol!=='https:'||!(u.hostname==='notion.so'||u.hostname==='www.notion.so'||u.hostname==='app.notion.com'||u.hostname.endsWith('.notion.site')))return '';pageId(u.href);return u.origin+u.pathname;}catch{return '';}}
 function escape(s){return String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));}
@@ -24,6 +25,22 @@ function citationBody(value){
  if(!/^\([^()\n]+\)$/.test(t))throw Error('Zotero 返回了不支持的 APA 引文格式；请检查文献。');
  return t.slice(1,-1).trim();
 }
+
+// Convert Zotero's isolated APA parenthetical label, not an arbitrary sentence.
+// Last comma separates the date; unsupported forms are rejected rather than guessed.
+function narrativeCitation(value){
+ const body=citationBody(value);
+ const match=body.match(/^(.+),\s*((?:\d{4}[a-z]?(?:[\/–-]\d{2,4}[a-z]?)?|n\.d\.(?:-?[a-z])?|in press(?:-?[a-z])?))$/i);
+ if(!match||!match[1].trim())throw Error('该文献的 APA 作者—年份格式暂不支持叙述式转换，请使用括号式引用并人工核对。');
+ return match[1].trim().replace(/ & /g,' and ')+' ('+match[2]+')';
+}
+function formatCitation(value,parsed){return parsed?.part?citationBody(value):parsed?.narrative?narrativeCitation(value):value;}
+function citationForMode(user,key,value,mode){
+ if(mode==='url'){const url=link(user,key);return {url,text:url};}
+ if(mode==='narrative')return {url:link(user,key,'narrative'),text:narrativeCitation(value)};
+ return {url:link(user,key),text:value};
+}
+
 function clusterParts(items){
  const unique=new Map();for(const i of items)if(!unique.has(i.key))unique.set(i.key,{...i,label:citationBody(i.citation)});
  if(unique.size<2)throw Error('请至少选择两篇不同文献。');
@@ -43,7 +60,7 @@ function planMerge(rt,user,labels){
  for(const r of rt){
   if(r.type!=='text'){tokens.push({r:writable(r)});continue;}
   const t=r.text.content,u=r.text.link?.url,c=parseLink(u);
-  if(c&&!c.part&&c.user===String(user)&&!r.annotations?.code&&labels.has(c.key)&&(t.trim()===u||t.trim()===labels.get(c.key))){
+  if(c&&!c.part&&!c.narrative&&c.user===String(user)&&!r.annotations?.code&&labels.has(c.key)&&(t.trim()===u||t.trim()===labels.get(c.key))){
    tokens.push({r:writable(r),key:c.key});continue;
   }
   if(u||r.annotations?.code){tokens.push({r:writable(r)});continue;}
@@ -88,6 +105,7 @@ function selectedSpan(rt,user,selection){
  function add(c,display,annotations){
   if(!c||c.user!==String(user))throw Error('选区包含不属于当前 Zotero 文献库的链接。');
   if(annotations?.code)throw Error('不能合并代码格式中的引用。');
+  if(c.narrative)throw Error('叙述式引用可能是句子主语，不能直接合并为括号式；请保留原句或重新插入括号式引用。');
   if(c.part&&depth<1)throw Error('请连同已有联合引文的整个括号一起选中。');
   parts.push({key:c.key,part:!!c.part,display,annotations});
  }
@@ -149,5 +167,5 @@ function planSelectedMerge(rt,user,selection,labels){
  return {rt:out,keys:s.keys,old:s.old,next:next.map(r=>r.text.content).join('')};
 }
 
-const api={selectedSpan,planSelectedMerge,citationBody,clusterParts,clusterRich,planMerge,link,parseLink,pageId,notionPageUrl,escape,scan,writable,REF_MARK,REF_TITLE,isManaged,managedBlocks,sameRefs,rtSignature,planRefs};if(typeof module!=='undefined')module.exports=api;else root.CiteCore=api;
+const api={narrativeCitation,formatCitation,citationForMode,selectedSpan,planSelectedMerge,citationBody,clusterParts,clusterRich,planMerge,link,parseLink,pageId,notionPageUrl,escape,scan,writable,REF_MARK,REF_TITLE,isManaged,managedBlocks,sameRefs,rtSignature,planRefs};if(typeof module!=='undefined')module.exports=api;else root.CiteCore=api;
 })(globalThis);

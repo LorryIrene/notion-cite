@@ -42,3 +42,32 @@ test('selected merge rejects partial links, ordinary prose, foreign links and re
 test('selected merge rejects partial clusters, missing metadata and edited locators',()=>{let rt=C.clusterRich('123',[{key:A,citation:labels.get(A)},{key:B,citation:labels.get(B)}]);assert.throws(()=>C.selectedSpan(rt,'123','Able, 2020; Zed, 2025'));let p=[rich(A,'(Zed, 2025, p. 5)'),plain(' '),rich(B,'(Able, 2020)')];assert.throws(()=>C.planSelectedMerge(p,'123',p.map(r=>r.text.content).join(''),labels));assert.throws(()=>C.planSelectedMerge(p,'123',p.map(r=>r.text.content).join(''),new Map()));});
 
 console.log(`${tests} tests passed. No live APIs or browser UI exercised.`);
+
+test('narrative formats one author, et al., two authors and dates',()=>{
+ assert.equal(C.narrativeCitation('(Miller et al., 2024)'),'Miller et al. (2024)');
+ assert.equal(C.narrativeCitation('(Koob & Colrain, 2020)'),'Koob and Colrain (2020)');
+ assert.equal(C.narrativeCitation('(World Health Organization, n.d.)'),'World Health Organization (n.d.)');
+ assert.equal(C.narrativeCitation('(Smith, 2025a)'),'Smith (2025a)');
+ assert.equal(C.narrativeCitation('(Smith, n.d.-a)'),'Smith (n.d.-a)');
+ assert.throws(()=>C.narrativeCitation('(Unknown format)'));
+});
+test('copy modes retain identity and separate narrative marker',()=>{
+ const a=C.citationForMode('123',A,'(Smith, 2025)','narrative'),b=C.citationForMode('123',A,'(Smith, 2025)','apa'),c=C.citationForMode('123',A,'(Smith, 2025)','url');
+ assert.equal(a.text,'Smith (2025)');assert.deepEqual(C.parseLink(a.url),{user:'123',key:A,narrative:true});
+ assert.equal(b.text,'(Smith, 2025)');assert.equal(b.url,C.link('123',A));assert.equal(c.text,c.url);
+ const r={type:'text',text:{content:a.text,link:{url:a.url}}};
+ const sc=C.scan([block('1',r,rich(A,b.text))],'123');assert.deepEqual(sc.keys,[A]);assert.equal(sc.matches.length,2);
+});
+test('refresh preserves narrative, group member and parenthetical styles',()=>{
+ assert.equal(C.formatCitation('(New & Name, 2026)',C.parseLink(C.link('123',A,'narrative'))),'New and Name (2026)');
+ assert.equal(C.formatCitation('(New, 2026)',C.parseLink(C.link('123',A,true))),'New, 2026');
+ assert.equal(C.formatCitation('(New, 2026)',C.parseLink(C.link('123',A))),'(New, 2026)');
+});
+test('narrative raw URL still contributes to references',()=>{
+ const url=C.link('123',A,'narrative'),s=C.scan([block('1',plain(url))],'123');assert.deepEqual(s.keys,[A]);assert.equal(s.matches[0].urlMode,true);
+});
+test('narrative citations never silently merge into parentheses',()=>{
+ const r={type:'text',text:{content:'Zed (2025)',link:{url:C.link('123',A,'narrative')}}},b=rich(B,'(Able, 2020)'),rt=[r,plain(' '),b];
+ assert.equal(C.planMerge(rt,'123',labels).rt,null);
+ assert.throws(()=>C.planSelectedMerge(rt,'123','Zed (2025) (Able, 2020)',labels));
+});

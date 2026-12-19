@@ -41,6 +41,6 @@ async function verifyPage(token,id,fetcher=fetch){
   try{const headers=notionHeaders(token);const page=await getJSON(`https://api.notion.com/v1/pages/${id}`,headers,fetcher);if(page.object!=='page')throw Error('请选择 Notion 正文页面。');const data=await getJSON(`https://api.notion.com/v1/blocks/${id}/children?page_size=1`,headers,fetcher);if(!Array.isArray(data.results))throw Error('未返回有效的区块列表。');return true;}catch(e){throw Error(diagnostic('Notion',e,'page'));}
 }
 // A stored value represents an explicit mode selection in V0.3; unset defaults to APA.
-function defaultMode(saved){return saved==='url'?'url':'apa';}
+function defaultMode(saved){return ['url','narrative'].includes(saved)?saved:'apa';}
 const api={verifyZotero,verifyNotion,verifyPage,defaultMode,diagnostic};if(typeof module!=='undefined')module.exports=api;else root.CiteOnboarding=api;
 })(globalThis);

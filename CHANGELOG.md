@@ -1,3 +1,10 @@
+# v0.5.5 — Parenthetical and narrative citation buttons
+
+- Add direct APA parenthetical, narrative and raw URL copy buttons to search and recent results; preferred mode highlights the common action.
+- New narrative link marker recognized by bibliography scanning and citation refresh. English narrative converts ampersand to and for standard author-year labels; unsupported formats are rejected.
+- Keep multi-paper clusters parenthetical and prevent merging narrative citations into clusters. Upgrade all devices before using the new marker.
+- Add five core tests and a stored narrative preference assertion. No new permissions. Browser clipboard integration remains unverified.
+
 # v0.5.4 — Recently added papers
 
 - Automatically show up to eight recently added papers within the current Zotero collection scope, ordered by dateAdded; refresh on scope changes, manual refresh and eligible panel focus/reopen.

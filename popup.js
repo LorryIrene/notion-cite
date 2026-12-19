@@ -2,7 +2,7 @@
 const C=CiteCore,$=id=>document.getElementById(id);let cfg={},snapshot=null,changes=null,busy=false,followPending=false,followEpoch=0,autoSignature=null,lastAuto=0;
 function status(s,err=false){$('status').textContent=s;$('status').className=err?'error':'ok';}
 function node(tag,text,cls){let n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
-function buttons(){let valid=false;try{C.pageId($('page').value);valid=true;}catch{} for(let id of ['scan','bib','refresh','syncBib','mergeCites','mergeSelected'])$(id).disabled=busy||!valid;for(let id of ['collectionScope','reloadCollections','refreshSearchIndex','refreshRecent','query'])$(id).disabled=busy;$('includeSubcollections').disabled=busy||!$('collectionScope').value||$('collectionScope').value==='__missing__';$('searchSubmit').disabled=busy||$('collectionScope').value==='__missing__';}
+function buttons(){let valid=false;try{C.pageId($('page').value);valid=true;}catch{} for(let id of ['scan','bib','refresh','syncBib','mergeCites','mergeSelected'])$(id).disabled=busy||!valid;for(let id of ['collectionScope','reloadCollections','refreshSearchIndex','refreshRecent','query','insertMode'])$(id).disabled=busy;$('includeSubcollections').disabled=busy||!$('collectionScope').value||$('collectionScope').value==='__missing__';$('searchSubmit').disabled=busy||$('collectionScope').value==='__missing__';}
 function reset(){autoSignature=null;$('autoHint').textContent='';snapshot=null;changes=null;buttons();$('scanResult').replaceChildren();$('preview').replaceChildren();$('bibPreview').replaceChildren();$('confirmRow').hidden=true;}
 async function run(fn){if(busy||wizBusy)return;busy=true;buttons();$('page').disabled=true;$('follow').disabled=true;try{await fn();}catch(e){status(e.message||String(e),true);}finally{busy=false;$('page').disabled=false;$('follow').disabled=false;buttons();if(followPending){followPending=false;await followCurrent();}}}
 function requireZ(){if(!/^\d+$/.test(cfg.uid||'')||!cfg.zk)throw Error('请先保存 Zotero User ID 和只读 API Key。');}
@@ -109,14 +109,28 @@ async function searchRanked(query,paths){
  return {items:top.map(x=>({item:byKey.get(x.item.key),rank:x})).filter(x=>x.item?.citation&&x.item?.data?.title),total:ranked.length,complete:index.complete,count:index.count};
 }
 $('refreshSearchIndex').onclick=()=>{if(busy||wizBusy)return;invalidateIndex();$('searchInfo').textContent='索引已清空，下次搜索将重新读取当前范围。';if($('query').value.trim())$('searchForm').requestSubmit();};
+function updateCitationButtons(){for(const b of document.querySelectorAll('.citation-copy'))b.classList.toggle('secondary',b.dataset.mode!==$('insertMode').value);}
 function renderPapers(container,entries,uid){
  for(let {item,detail} of entries){
   if(!item.data?.title||!item.citation||!item.key)continue;let t=citation(item),r=node('div',undefined,'result'),label=node('label',undefined,'pick-paper'),cb=node('input');
   cb.type='checkbox';cb.dataset.key=item.key;cb.checked=selected.has(item.key);
   let meta=node('span');meta.append(node('strong',item.data.title),node('small',t),node('small',detail,'match-note'));label.append(cb,meta);r.append(label);
   cb.onchange=()=>{if(cfg.uid!==uid){cb.checked=false;return;}if(cb.checked){if(selected.size>=50){cb.checked=false;status('一次最多选择 50 篇文献。',true);return;}selected.set(item.key,{key:item.key,citation:t});}else selected.delete(item.key);renderSelection();};
-  let b=node('button','复制可追踪引用');b.onclick=()=>run(async()=>{if(cfg.uid!==uid)throw Error('文献库已切换，请重新搜索。');let u=C.link(uid,item.key),display=$('insertMode').value==='url'?u:t;await copy('<a href="'+C.escape(u)+'">'+C.escape(display)+'</a>',display);for(let x of document.querySelectorAll('#results button, #recentResults button')){x.textContent='复制可追踪引用';x.classList.remove('copied');}b.textContent='✓ 已复制';b.classList.add('copied');status('已复制引用。点击 Notion 正文并正常粘贴。');});
-  r.append(b);container.append(r);
+  let actions=node('div',undefined,'citation-actions');
+  for(const [mode,label] of [['apa','句末引用'],['narrative','句首引用'],['url','URL']]){
+   let b=node('button',label,'citation-copy');b.type='button';b.dataset.mode=mode;b.dataset.label=label;
+   b.title=mode==='apa'?'括号式 APA 引用':mode==='narrative'?'叙述式 APA 引用（英文 and）':'复制可追踪 Zotero URL';
+   if(mode==='narrative'){try{C.narrativeCitation(t);}catch(e){b.disabled=true;b.title=e.message;}}
+   b.onclick=()=>run(async()=>{
+    if(cfg.uid!==uid)throw Error('文献库已切换，请重新搜索。');
+    let result=C.citationForMode(uid,item.key,t,mode);
+    await copy('<a href="'+C.escape(result.url)+'">'+C.escape(result.text)+'</a>',result.text);
+    for(let x of document.querySelectorAll('.citation-copy')){x.textContent=x.dataset.label;x.classList.remove('copied');}
+    b.textContent='✓ 已复制';b.classList.add('copied');status('已复制'+label+'。点击 Notion 正文并正常粘贴。');
+   });actions.append(b);
+  }
+  r.append(actions);container.append(r);
+  updateCitationButtons();
  }
 }
 
@@ -152,7 +166,7 @@ $('searchForm').onsubmit=e=>{e.preventDefault();run(async()=>{
 });};
 $('scan').onclick=()=>run(async()=>{reset();status('正在通过 Notion API 扫描页面…');snapshot=await scanNow();renderScan(snapshot);status('扫描完成。');});
 $('bib').onclick=()=>run(async()=>{reset();status('重新扫描并生成参考文献…');snapshot=await scanNow();renderScan(snapshot);let raw=await (await z('items',{itemKey:snapshot.keys.join(','),format:'bib',style:'apa',linkwrap:1})).text();let {entries}=safeBib(raw);if(entries.length!==snapshot.keys.length)throw Error('参考文献数量与引用数量不一致，停止复制。');let p=$('bibPreview');p.replaceChildren(node('strong',`References · ${entries.length} 篇`));for(let e of entries)p.append(node('div',e.text,'ref'));let b=node('button','复制完整 References');b.onclick=()=>run(async()=>{await copy('<h2>References</h2>'+entries.map(e=>`<p>${e.html}</p>`).join(''),'References\n\n'+entries.map(e=>e.text).join('\n\n'));status('已复制参考文献（含斜体富文本）。请粘贴到文末；再次生成时先手动替换旧列表。');});p.prepend(b);status('已生成 Zotero CSL 排序的参考文献，请检查预览后复制。');});
-$('refresh').onclick=()=>run(async()=>{changes=null;$('confirmRow').hidden=true;$('preview').replaceChildren();status('重新读取最新文献和正文…');snapshot=await scanNow();renderScan(snapshot);let map=await getItems(snapshot.keys);let grouped=new Map(),skips=0;for(let m of snapshot.matches){if(m.urlMode)continue;let next=citation(map.get(m.key));if(C.parseLink(m.block[m.block.type].rich_text?.[m.index]?.text?.link?.url)?.part)next=C.citationBody(next);if(next===m.text)continue;let p=m.block[m.block.type];if(m.field!=='rich_text'||!p.rich_text.every(x=>x.type==='text'||x.type==='equation')){skips++;continue;}if(!grouped.has(m.block.id))grouped.set(m.block.id,{block:m.block,edits:[]});grouped.get(m.block.id).edits.push({index:m.index,old:m.text,next});}changes=[...grouped.values()];for(let g of changes)for(let e of g.edits)$('preview').append(node('div',`${e.old} → ${e.next}`,'ref'));if(!changes.length){status(`没有可更新的引用。${skips?`另有 ${skips} 处复杂区块已跳过。`:''}`);return;}$('confirmRow').hidden=false;status(`预览：${changes.length} 个区块将被修改。${skips?`跳过 ${skips} 处复杂区块。`:''} 请关闭其他设备上的编辑，确认后更新。`);});
+$('refresh').onclick=()=>run(async()=>{changes=null;$('confirmRow').hidden=true;$('preview').replaceChildren();status('重新读取最新文献和正文…');snapshot=await scanNow();renderScan(snapshot);let map=await getItems(snapshot.keys);let grouped=new Map(),skips=0;for(let m of snapshot.matches){if(m.urlMode)continue;let next;try{next=C.formatCitation(citation(map.get(m.key)),C.parseLink(m.block[m.block.type].rich_text?.[m.index]?.text?.link?.url));}catch{skips++;continue;}if(next===m.text)continue;let p=m.block[m.block.type];if(m.field!=='rich_text'||!p.rich_text.every(x=>x.type==='text'||x.type==='equation')){skips++;continue;}if(!grouped.has(m.block.id))grouped.set(m.block.id,{block:m.block,edits:[]});grouped.get(m.block.id).edits.push({index:m.index,old:m.text,next});}changes=[...grouped.values()];for(let g of changes)for(let e of g.edits)$('preview').append(node('div',`${e.old} → ${e.next}`,'ref'));if(!changes.length){status(`没有可更新的引用。${skips?`另有 ${skips} 处复杂区块或不支持格式已跳过。`:''}`);return;}$('confirmRow').hidden=false;status(`预览：${changes.length} 个区块将被修改。${skips?`跳过 ${skips} 处复杂区块或不支持格式。`:''} 请关闭其他设备上的编辑，确认后更新。`);});
 
 
 $('mergeSelected').onclick=()=>run(async()=>{
@@ -208,7 +222,7 @@ let lastWrite=0;async function writeN(path,method,body){let wait=Math.max(0,350-
 async function syncManaged(manual){let s=await scanNow(true),b=target(s);if(!b&&!manual){$('autoHint').textContent='尚未创建自动 References；点击上方创建。';return;}let sig=s.id+':'+JSON.stringify([...s.keys].sort())+':'+(b?.id||'');if(!manual&&autoSignature===sig&&Date.now()-lastAuto<300000){$('autoHint').textContent='自动检查：正文引用未变化。';return;}if(!b&&!s.keys.length)throw Error('正文还没有可识别的引用，暂不创建 References。');let entries=await entriesFor(s.keys),desired=entries.map(e=>entryRich(e.html));if(!desired.length)desired=[ [rich('（当前正文没有引用）')] ];let old=b?await children(b.id):[];let plan=C.planRefs(old,desired);let fresh=await scanNow(true),fb=target(fresh);if(!C.sameRefs(s.keys,fresh.keys)||b?.id!==fb?.id)throw Error('正文或 References 已变化，请重新检查。');if(b&&fingerprint(old)!==fingerprint(await children(b.id)))throw Error('References 正在被编辑，停止更新。');if(!b){let created=await writeN(`blocks/${s.id}/children`,'PATCH',{children:[{object:'block',type:'toggle',toggle:{rich_text:[rich(C.REF_TITLE,C.REF_MARK)],children:desired.map(para)}}]});b=created.results?.[0];if(!b?.id)throw Error('未能确认自动 References 已创建，请重新扫描。');}else{let done=0;try{for(let x of plan.patch){await writeN(`blocks/${x.id}`,'PATCH',{paragraph:{rich_text:x.rt}});done++;}if(plan.append.length){await writeN(`blocks/${b.id}/children`,'PATCH',{children:plan.append.map(para)});done++;}for(let id of plan.remove){await writeN(`blocks/${id}`,'DELETE');done++;}}catch(e){throw Error('References 更新未全部完成（已执行 '+done+' 次写入）。请再次点击更新修复：'+e.message);}}
 renderScan(s);autoSignature=s.id+':'+JSON.stringify([...s.keys].sort())+':'+b.id;lastAuto=Date.now();$('autoHint').textContent=`References 已同步 · ${entries.length} 篇 · ${new Date().toLocaleTimeString()}`;if(manual)status('自动 References 已更新。后续保持侧边栏打开即可定期同步。');}
 $('syncBib').onclick=()=>run(async()=>{if(!cfg.nk)throw Error('请先配置 Notion 集成密钥。');if(!confirm('只创建或更新插件管理的 References 折叠区块。区块内的手写内容可能被替换；其他正文不会修改。继续？'))return;await syncManaged(true);});
-$('insertMode').onchange=()=>chrome.storage.local.set({insertMode:$('insertMode').value});
+$('insertMode').onchange=()=>{updateCitationButtons();chrome.storage.local.set({insertMode:$('insertMode').value});};
 $('autoBib').onchange=()=>{autoSignature=null;chrome.storage.local.set({autoBib:$('autoBib').checked});};
 setInterval(()=>{if(busy||!$('onboarding').hidden||!$('autoBib').checked||!$('follow').checked||!cfg.nk||!cfg.uid||!cfg.zk||!$('page').value)return;run(async()=>{try{await syncManaged(false);}catch(e){$('autoHint').textContent='自动维护暂停本轮：'+e.message;autoSignature=null;}});},30000);
 async function followCurrent(){

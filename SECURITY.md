@@ -14,3 +14,5 @@
 - Collection scope uses read-only official Zotero collection endpoints. Only the last selected collection key, account identifier and descendants preference are saved locally; collection names and metadata stay in side-panel memory (up to three temporary indexes, five-minute freshness). No additional permissions or third-party services.
 
 - Recently added papers use bounded read-only official Zotero requests in the current search scope; list contents remain in side-panel memory, with no additional persistent metadata or permissions.
+
+- Narrative citations use the same Zotero item identifier and official read-only API; only the URL fragment differs. No new permissions or data collection.
