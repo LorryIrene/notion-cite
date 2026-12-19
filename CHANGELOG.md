@@ -1,3 +1,10 @@
+# v0.5.3 — Zotero collection-scoped search
+
+- Load personal-library collections with hierarchical paths, optionally include descendants, remember last scope and refresh folders.
+- Fetch metadata directly from selected collection endpoints before ranking; deduplicate shared items. Retain up to three temporary scope indexes and restrict fallback searches to unfinished selected folders.
+- Preserve cross-folder citation selection and page-wide bibliography management. Missing folders require explicit reselection.
+- Add nine mocked collection tests; no new permissions. Live account performance remains unverified.
+
 # v0.5.2 — Fuzzy literature search
 
 - Rank exact DOI, author/title/year matches, partial terms and spelling approximations; support mixed queries, accents, case and Chinese substrings.

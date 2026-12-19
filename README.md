@@ -7,7 +7,7 @@
 **在 Notion 中写作，用 Zotero 管理引用。**  
 Write in Notion. Cite with Zotero.
 
-![Version](https://img.shields.io/badge/version-0.5.2-236550)
+![Version](https://img.shields.io/badge/version-0.5.3-236550)
 ![Chrome](https://img.shields.io/badge/Chrome-116%2B-4285F4)
 ![APA](https://img.shields.io/badge/citation-APA%207-163e3a)
 [![Tests](https://github.com/LorryIrene/notion-cite/actions/workflows/test.yml/badge.svg)](https://github.com/LorryIrene/notion-cite/actions/workflows/test.yml)
@@ -26,7 +26,7 @@ Write in Notion. Cite with Zotero.
 Notion Cite 是一个独立的浏览器扩展，尝试把这套工作流带到 Notion 网页端。不需要自建服务器，也不需要 Better BibTeX。
 
 > [!NOTE]
-> 当前版本为 **v0.5.2 实验版**。支持 Chrome 116+ 的手动安装，尚未上架 Chrome Web Store。建议先在空白 Notion 页面测试；投稿前请独立核对文献格式。
+> 当前版本为 **v0.5.3 实验版**。支持 Chrome 116+ 的手动安装，尚未上架 Chrome Web Store。建议先在空白 Notion 页面测试；投稿前请独立核对文献格式。
 
 ## 一眼看懂 · How it works
 
@@ -48,6 +48,7 @@ Notion Cite 是一个独立的浏览器扩展，尝试把这套工作流带到 N
 
 | 功能 | 说明 |
 | :--- | :--- |
+| 分类筛选 / Collection scope | 直接限定 Zotero 文件夹及可选子分类，减少索引范围 |
 | 常驻侧边栏 / Side panel | 连续检索文献，无需反复打开插件 |
 | 可追踪 APA 7 / Trackable citations | 默认作者—年份超链接；可选 Zotero URL |
 | 多篇联合引用 / Citation groups | 跨搜索勾选文献，复制一个 APA 组合；每篇保留独立链接 |
@@ -99,6 +100,12 @@ Notion Cite 是一个独立的浏览器扩展，尝试把这套工作流带到 N
 可输入不完整的标题、作者、年份、关键词或 DOI，例如 `Kolla 2020 sleep`、`alcohol craving`，无需完整标题或固定词序。支持英文拼写近似、大小写与重音归一化、中文子串匹配。标题、作者、年份权重较高，期刊、标签及摘要辅助匹配；全部关键词匹配优先于部分匹配，精确 DOI 优先显示。每次最多显示前 40 条。
 
 首次搜索分页读取个人 Zotero 云端库元数据，在当前侧边栏内存中缓存 5 分钟，之后本地匹配；超过 3,000 条顶层记录时，索引最近修改的 3,000 条，并补充原始关键词及最多三个拆分词的云端检索，可能遗漏较早的文献。可点击「刷新文献索引」更新同步后的文献。无第三方后端，无持久化文献索引；不检索 PDF 全文。真实大型文献库性能及 API 兼容性尚待验证。
+
+### 按 Zotero 分类缩小搜索范围（v0.5.3）
+
+在「搜索范围 · Zotero 分类」下拉框选择现有 Collection，分类以完整层级路径显示；勾选「包含子分类」则同时搜索其全部下级分类，取消勾选仅查当前分类。选择「全部文献库」恢复全库搜索。插件在索引前通过 Zotero 分类接口限定范围，不会先下载全库再过滤。分类内仍使用模糊匹配、相关性排序及跨分类多选，重复文献按 item key 去重。
+
+分类列表自动加载，可点击「刷新分类」获取新同步的文件夹。记住当前账号上次选择的分类与子分类偏好；分类被删除时要求重新选择，不自动扩大范围。最多缓存三个范围各五分钟，每个范围读取最多 3,000 条记录，超限时仅在未完整读取的所选分类内补充至多 12 次云端关键词查询，仍可能遗漏文献。搜索结果最多显示 40 条；参考文献维护仍识别整页，不受检索分类影响。真实账户速度尚待验证。
 
 [查看完整中文配置步骤与排错说明](docs/README.zh-CN.md)
 
@@ -156,6 +163,8 @@ Notion Cite is an experimental Manifest V3 browser extension for research writin
 **Merge selection (v0.5.2):** Refresh the Notion tab after upgrading. Select two or more complete linked citations within one editable block (include the parentheses of existing citation groups), click 合并选中引用 / URL, review and confirm. Only the exact selected range is replaced. Ambiguous or partial selections are rejected. Live editor compatibility is experimental.
 
 **Fuzzy search:** Enter partial titles, authors, years, keywords or DOI. Up to 40 hits are ranked by relevance. A five-minute, in-memory metadata index covers up to 3,000 recently modified top-level records, with supplemental Zotero queries for larger libraries. Click 刷新文献索引 to refresh. No PDF full-text search or external search service.
+
+**Collection scope:** Select a Zotero collection (full hierarchical path) before searching; optionally include descendants. The extension fetches metadata from those collection endpoints only, deduplicates items, ranks fuzzy matches and remembers the last scope for the current account. Bibliography scans remain page-wide. Click 刷新分类 to refresh the collection list.
 
 **Upgrade:** Keep the original unpacked extension directory, replace its files and reload in Chrome. Local settings normally remain intact.
 

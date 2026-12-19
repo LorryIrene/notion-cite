@@ -2,7 +2,7 @@
 const C=CiteCore,$=id=>document.getElementById(id);let cfg={},snapshot=null,changes=null,busy=false,followPending=false,followEpoch=0,autoSignature=null,lastAuto=0;
 function status(s,err=false){$('status').textContent=s;$('status').className=err?'error':'ok';}
 function node(tag,text,cls){let n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
-function buttons(){let valid=false;try{C.pageId($('page').value);valid=true;}catch{} for(let id of ['scan','bib','refresh','syncBib','mergeCites','mergeSelected'])$(id).disabled=busy||!valid;}
+function buttons(){let valid=false;try{C.pageId($('page').value);valid=true;}catch{} for(let id of ['scan','bib','refresh','syncBib','mergeCites','mergeSelected'])$(id).disabled=busy||!valid;for(let id of ['collectionScope','reloadCollections','refreshSearchIndex','query'])$(id).disabled=busy;$('includeSubcollections').disabled=busy||!$('collectionScope').value||$('collectionScope').value==='__missing__';$('searchSubmit').disabled=busy||$('collectionScope').value==='__missing__';}
 function reset(){autoSignature=null;$('autoHint').textContent='';snapshot=null;changes=null;buttons();$('scanResult').replaceChildren();$('preview').replaceChildren();$('bibPreview').replaceChildren();$('confirmRow').hidden=true;}
 async function run(fn){if(busy||wizBusy)return;busy=true;buttons();$('page').disabled=true;$('follow').disabled=true;try{await fn();}catch(e){status(e.message||String(e),true);}finally{busy=false;$('page').disabled=false;$('follow').disabled=false;buttons();if(followPending){followPending=false;await followCurrent();}}}
 function requireZ(){if(!/^\d+$/.test(cfg.uid||'')||!cfg.zk)throw Error('请先保存 Zotero User ID 和只读 API Key。');}
@@ -18,7 +18,7 @@ function checkScan(s,allowEmpty=false){if(s.foreign.length||s.unsupported.length
 async function scanNow(allowEmpty=false){requireZ();let id=C.pageId($('page').value),all=await blocks(id),s=C.scan(all,cfg.uid);checkScan(s,allowEmpty);return {id,all,...s};}
 function renderScan(s){$('scanResult').textContent=`识别到 ${s.matches.length} 处引用 / ${s.keys.length} 篇不同文献`; buttons();}
 function safeBib(raw){let doc=new DOMParser().parseFromString(raw,'text/html'), entries=[...doc.querySelectorAll('.csl-entry')];if(!entries.length)throw Error('Zotero 没有返回可识别的参考文献条目。');function clean(n){if(n.nodeType===3)return C.escape(n.nodeValue);if(n.nodeType!==1)return '';let content=[...n.childNodes].map(clean).join('');let tag=n.tagName.toLowerCase();if(['i','em','b','strong','sup','sub'].includes(tag))return `<${tag}>${content}</${tag}>`;if(tag==='a'){try{let u=new URL(n.getAttribute('href'));if(['https:','http:'].includes(u.protocol))return `<a href="${C.escape(u.href)}">${content}</a>`;}catch{}}if(tag==='br')return '<br>';if(['script','style','iframe'].includes(tag))return '';return content;}return {entries:entries.map(e=>({html:[...e.childNodes].map(clean).join(''),text:e.textContent.trim()}))};}
-$('save').onclick=()=>run(async()=>{let uid=$('uid').value.trim(),zk=$('zk').value.trim(),nk=$('nk').value.trim();if(uid&&!/^\d+$/.test(uid))throw Error('User ID 必须为数字。');if(cfg.uid!==uid||cfg.zk!==zk){clearSelection(true);invalidateIndex();}cfg={uid,zk,nk};await chrome.storage.local.set({cfg});$('connection').textContent=uid&&zk?'已保存':'未配置';reset();status('设置已保存于本机。');});
+$('save').onclick=()=>run(async()=>{let uid=$('uid').value.trim(),zk=$('zk').value.trim(),nk=$('nk').value.trim();if(uid&&!/^\d+$/.test(uid))throw Error('User ID 必须为数字。');if(cfg.uid!==uid||cfg.zk!==zk){clearSelection(true);clearCollections();await chrome.storage.local.remove('collectionScopePref');}cfg={uid,zk,nk};await chrome.storage.local.set({cfg});$('connection').textContent=uid&&zk?'已保存':'未配置';reset();status('设置已保存于本机。');if(cfg.uid&&cfg.zk&&!collectionsLoaded)await loadCollections();});
 $('test').onclick=()=>run(async()=>{status('测试 Zotero 连接…');await z('items/top',{limit:1});if(cfg.nk){let id=C.pageId($('page').value);await n(`blocks/${id}/children?page_size=1`);}status('连接成功：Zotero'+(cfg.nk?' + 当前 Notion 页面':'（Notion 尚未配置）'));});
 
 const selected=new Map();
@@ -36,48 +36,81 @@ $('copyCluster').onclick=()=>run(async()=>{
  await copy(html,rt.map(r=>r.text.content).join(''));status('已复制联合 APA 引用。回到 Notion 正常粘贴，保留每篇独立链接。');
 });
 
-// Temporary metadata cache; never persist library contents.
+
+// Per-scope temporary caches. Only selected collection keys/preferences persist.
 const INDEX_LIMIT=3000, INDEX_TTL=5*60*1000, DISPLAY_LIMIT=40;
-let searchIndex=null;
-function invalidateIndex(){searchIndex=null;}
-async function honorBackoff(r){let b=Number(r.headers.get('Backoff'));if(Number.isFinite(b)&&b>0){if(b>15)throw Error('Zotero 请求退避时间较长，请稍后重新搜索。');await new Promise(resolve=>setTimeout(resolve,b*1000));}}
-async function loadSearchIndex(){
- requireZ();if(searchIndex&&searchIndex.uid===cfg.uid&&Date.now()-searchIndex.at<INDEX_TTL)return searchIndex;
- let items=new Map(),count=0,complete=false,total=null;
- for(let start=0;start<INDEX_LIMIT;start+=100){
-  status('首次检索：正在建立临时文献索引… 已读取 '+count+' 条');
-  let r=await z('items/top',{include:'data',limit:100,start,sort:'dateModified',direction:'desc'}),batch=await r.json();
-  if(!Array.isArray(batch))throw Error('Zotero 返回了无效的文献列表。');
-  let rawTotal=r.headers.get('Total-Results');if(rawTotal!==null&&/^\d+$/.test(rawTotal))total=Number(rawTotal);
-  for(const x of batch){const m=CiteSearch.metadata(x);if(m)items.set(m.key,m);}
-  count+=batch.length;await honorBackoff(r);
-  if(batch.length<100||(total!==null&&start+batch.length>=total)){complete=true;break;}
- }
- searchIndex={uid:cfg.uid,at:Date.now(),items,complete,count};return searchIndex;
+const searchIndexes=new Map();let collections=[],collectionsLoaded=false,scopePref=null;
+function invalidateIndex(){searchIndexes.clear();}
+function clearCollections(){
+ invalidateIndex();collections=[];collectionsLoaded=false;scopePref=null;
+ $('collectionScope').replaceChildren(new Option('全部文献库',''));
+ $('includeSubcollections').checked=true;
+ $('collectionHint').textContent='连接 Zotero 后可加载分类。';
+ $('searchInfo').textContent='';
 }
-async function searchRanked(query){
- const index=await loadSearchIndex(),candidates=new Map(index.items);
+async function honorBackoff(r){let b=Number(r.headers.get('Backoff'));if(Number.isFinite(b)&&b>0){if(b>15)throw Error('Zotero 请求退避时间较长，请稍后重新搜索。');await new Promise(resolve=>setTimeout(resolve,b*1000));}}
+async function collectionPage(path,params){
+ let r=await z(path,params),batch=await r.json(),raw=r.headers.get('Total-Results'),total=raw!==null&&/^\d+$/.test(raw)?Number(raw):null;
+ await honorBackoff(r);return {batch,total};
+}
+function saveScope(){
+ scopePref={uid:cfg.uid,key:$('collectionScope').value,descendants:$('includeSubcollections').checked};
+ chrome.storage.local.set({collectionScopePref:scopePref}).catch(e=>status('未能保存分类偏好：'+e.message,true));
+}
+function scopeChanged(){
+ $('results').replaceChildren();$('searchInfo').textContent='';saveScope();
+ $('collectionHint').textContent=$('collectionScope').value?'仅检索此分类'+($('includeSubcollections').checked?'及其子分类':'')+'。':'检索整个个人文献库。';
+ buttons();
+}
+$('collectionScope').onchange=scopeChanged;$('includeSubcollections').onchange=scopeChanged;
+async function loadCollections(){
+ requireZ();$('collectionHint').textContent='正在读取 Zotero 分类…';
+ const old=collectionsLoaded?{uid:cfg.uid,key:$('collectionScope').value,descendants:$('includeSubcollections').checked}:scopePref;
+ try{
+  const rows=await CiteCollections.readCollections(collectionPage);
+  collections=rows;collectionsLoaded=true;
+  const select=$('collectionScope');select.replaceChildren(new Option('全部文献库',''));
+  for(const c of rows)select.add(new Option(c.path,c.key));
+  let valid=old?.uid===cfg.uid&&rows.some(c=>c.key===old.key);
+  select.value=valid?old.key:'';$('includeSubcollections').checked=old?.uid===cfg.uid?old.descendants!==false:true;
+  if(old?.uid===cfg.uid&&old.key&&!valid){select.add(new Option('原分类已不存在，请重新选择','__missing__'));select.value='__missing__';$('collectionHint').textContent='原分类已不存在，请重新选择，未扩大搜索范围。';}
+  else $('collectionHint').textContent=rows.length?'已加载 '+rows.length+' 个分类，可限定搜索范围。':'个人文献库暂未同步任何分类。';
+  invalidateIndex();$('results').replaceChildren();$('searchInfo').textContent='';buttons();
+ }catch(e){$('collectionHint').textContent='分类加载失败：'+e.message+'；可点击刷新分类重试。';throw e;}
+}
+$('reloadCollections').onclick=()=>run(async()=>{await loadCollections();status('分类已刷新。');});
+async function loadSearchIndex(paths){
+ requireZ();const key=cfg.uid+':'+paths.join(','),now=Date.now(),cached=searchIndexes.get(key);
+ if(cached&&now-cached.at<INDEX_TTL){searchIndexes.delete(key);searchIndexes.set(key,cached);return cached;}
+ const index=await CiteCollections.readScopedIndex(async(path,params)=>{
+  status('正在建立当前范围的临时文献索引… '+(params.start||0)+' 条（当前分类）');return collectionPage(path,params);
+ },paths,CiteSearch.metadata,INDEX_LIMIT);
+ index.at=Date.now();searchIndexes.delete(key);searchIndexes.set(key,index);
+ while(searchIndexes.size>3)searchIndexes.delete(searchIndexes.keys().next().value);
+ return index;
+}
+async function searchRanked(query,paths){
+ const index=await loadSearchIndex(paths),candidates=new Map(index.items);
  if(!index.complete){
   const words=CiteSearch.queryTokens(query).filter(t=>!/^\d{4}$/.test(t)).sort((a,b)=>b.length-a.length);
-  for(const term of [...new Set([query,...words.slice(0,3)])]){
-   status('文献库较大：补充 Zotero 云端关键词检索…');
-   let r=await z('items/top',{q:term,include:'data',limit:100}),batch=await r.json();
+  for(const {path,term} of CiteCollections.supplementPlan(index.unfinished,[query,...words.slice(0,3)],12)){
+   status('当前范围较大：补充范围内 Zotero 云端搜索…');
+   const {batch}=await collectionPage(path,{q:term,include:'data',limit:100});
    if(!Array.isArray(batch))throw Error('Zotero 返回了无效的补充搜索结果。');
    for(const x of batch){const m=CiteSearch.metadata(x);if(m)candidates.set(m.key,m);}
-   await honorBackoff(r);
   }
  }
  const ranked=CiteSearch.rank([...candidates.values()],query),top=ranked.slice(0,DISPLAY_LIMIT);
- if(!top.length)return {items:[],total:0,complete:index.complete};
+ if(!top.length)return {items:[],total:0,complete:index.complete,count:index.count};
+ // Fetch formatted APA only by keys already matched within the scope.
  const data=await(await z('items',{itemKey:top.map(x=>x.item.key).join(','),include:'data,citation',style:'apa',limit:DISPLAY_LIMIT})).json();
  if(!Array.isArray(data))throw Error('Zotero 返回了无效的引文数据。');
  const byKey=new Map(data.map(x=>[x.key,x]));
- return {items:top.map(x=>({item:byKey.get(x.item.key),rank:x})).filter(x=>x.item?.citation&&x.item?.data?.title),total:ranked.length,complete:index.complete};
+ return {items:top.map(x=>({item:byKey.get(x.item.key),rank:x})).filter(x=>x.item?.citation&&x.item?.data?.title),total:ranked.length,complete:index.complete,count:index.count};
 }
-$('refreshSearchIndex').onclick=()=>{if(busy||wizBusy)return;invalidateIndex();$('searchInfo').textContent='索引已清空，下次搜索将重新读取文献库。';if($('query').value.trim())$('searchForm').requestSubmit();};
-
+$('refreshSearchIndex').onclick=()=>{if(busy||wizBusy)return;invalidateIndex();$('searchInfo').textContent='索引已清空，下次搜索将重新读取当前范围。';if($('query').value.trim())$('searchForm').requestSubmit();};
 $('searchForm').onsubmit=e=>{e.preventDefault();run(async()=>{
- requireZ();const query=$('query').value.trim();if(!CiteSearch.queryTokens(query).length)throw Error('请输入标题、作者、年份、关键词或 DOI。');$('results').replaceChildren();$('searchInfo').textContent='';status('正在搜索并排序…');let uid=cfg.uid,result=await searchRanked(query);
+ requireZ();const query=$('query').value.trim();if(!CiteSearch.queryTokens(query).length)throw Error('请输入标题、作者、年份、关键词或 DOI。');$('results').replaceChildren();$('searchInfo').textContent='';status('正在搜索并排序…');let uid=cfg.uid;const scope=$('collectionScope').value,paths=CiteCollections.scopePaths(collections,scope,$('includeSubcollections').checked),scopeName=scope?collections.find(c=>c.key===scope).path+($('includeSubcollections').checked?'（含子分类）':''):'全部文献库',result=await searchRanked(query,paths);
  for(let {item,rank} of result.items){
   if(!item.data?.title||!item.citation||!item.key)continue;let t=citation(item),r=node('div',undefined,'result'),label=node('label',undefined,'pick-paper'),cb=node('input');
   cb.type='checkbox';cb.dataset.key=item.key;cb.checked=selected.has(item.key);
@@ -86,7 +119,7 @@ $('searchForm').onsubmit=e=>{e.preventDefault();run(async()=>{
   let b=node('button','复制可追踪引用');b.onclick=()=>run(async()=>{if(cfg.uid!==uid)throw Error('文献库已切换，请重新搜索。');let u=C.link(uid,item.key),display=$('insertMode').value==='url'?u:t;await copy('<a href="'+C.escape(u)+'">'+C.escape(display)+'</a>',display);for(let x of $('results').querySelectorAll('button')){x.textContent='复制可追踪引用';x.classList.remove('copied');}b.textContent='✓ 已复制';b.classList.add('copied');status('已复制引用。点击 Notion 正文并正常粘贴。');});
   r.append(b);$('results').append(r);
  }
- renderSelection();$('searchInfo').textContent='按相关性排序 · 显示 '+$('results').children.length+' / '+result.total+' 条匹配'+(result.complete?' · 已索引整个个人云端库':' · 已索引最近 3000 条并补充云端搜索，可能遗漏更早文献')+'。';status($('results').children.length?'搜索完成，可勾选后联合引用。':'未找到文献，试试更短的关键词或刷新索引。');
+ renderSelection();$('searchInfo').textContent=scopeName+' · 按相关性排序 · 显示 '+$('results').children.length+' / '+result.total+' 条匹配 · 读取 '+result.count+' 条记录'+(result.complete?'':'（达到上限，补充检索可能仍有遗漏）')+'。';status($('results').children.length?'搜索完成，可勾选后联合引用。':'未找到文献，试试更短的关键词或刷新索引。');
 });};
 $('scan').onclick=()=>run(async()=>{reset();status('正在通过 Notion API 扫描页面…');snapshot=await scanNow();renderScan(snapshot);status('扫描完成。');});
 $('bib').onclick=()=>run(async()=>{reset();status('重新扫描并生成参考文献…');snapshot=await scanNow();renderScan(snapshot);let raw=await (await z('items',{itemKey:snapshot.keys.join(','),format:'bib',style:'apa',linkwrap:1})).text();let {entries}=safeBib(raw);if(entries.length!==snapshot.keys.length)throw Error('参考文献数量与引用数量不一致，停止复制。');let p=$('bibPreview');p.replaceChildren(node('strong',`References · ${entries.length} 篇`));for(let e of entries)p.append(node('div',e.text,'ref'));let b=node('button','复制完整 References');b.onclick=()=>run(async()=>{await copy('<h2>References</h2>'+entries.map(e=>`<p>${e.html}</p>`).join(''),'References\n\n'+entries.map(e=>e.text).join('\n\n'));status('已复制参考文献（含斜体富文本）。请粘贴到文末；再次生成时先手动替换旧列表。');});p.prepend(b);status('已生成 Zotero CSL 排序的参考文献，请检查预览后复制。');});
@@ -167,16 +200,16 @@ $('follow').onchange=()=>{++followEpoch;if($('follow').checked)followCurrent();e
 chrome.tabs.onActivated.addListener(()=>followCurrent());
 chrome.tabs.onUpdated.addListener((id,change,tab)=>{if(tab.active&&(change.url||change.status==='complete'))followCurrent();});
 
-(async()=>{let s=await chrome.storage.local.get(['cfg','insertMode','autoBib','onboardingDismissed']);cfg=s.cfg||{};$('insertMode').value=CiteOnboarding.defaultMode(s.insertMode);$('autoBib').checked=s.autoBib!==false;for(let k of ['uid','zk','nk'])$(k).value=cfg[k]||'';$('connection').textContent=cfg.uid&&cfg.zk?'已保存':'未配置';$('setup').open=false;await followCurrent();buttons();if((!cfg.uid||!cfg.zk||!cfg.nk)&&!s.onboardingDismissed)openWizard();else if(cfg.uid&&cfg.zk)$('query').focus();})().catch(e=>status(e.message,true));
+(async()=>{let s=await chrome.storage.local.get(['cfg','insertMode','autoBib','onboardingDismissed','collectionScopePref']);cfg=s.cfg||{};scopePref=s.collectionScopePref||null;$('insertMode').value=CiteOnboarding.defaultMode(s.insertMode);$('autoBib').checked=s.autoBib!==false;for(let k of ['uid','zk','nk'])$(k).value=cfg[k]||'';$('connection').textContent=cfg.uid&&cfg.zk?'已保存':'未配置';$('setup').open=false;await followCurrent();buttons();if((!cfg.uid||!cfg.zk||!cfg.nk)&&!s.onboardingDismissed)openWizard();else if(cfg.uid&&cfg.zk){if(scopePref?.uid===cfg.uid&&scopePref.key){$('collectionScope').add(new Option('正在恢复上次分类…','__missing__'));$('collectionScope').value='__missing__';buttons();}await run(loadCollections);$('query').focus();}})().catch(e=>status(e.message,true));
 
 // Guided setup; existing users can reopen it without reinstalling.
 let wizStep=1,wizBusy=false;
 function wizardFeedback(id,msg,error=false){const el=$(id);el.textContent=msg;el.classList.toggle('failed',error);}
 function wizardGo(step){wizStep=step;for(let i=1;i<=4;i++)$('wizard'+i).hidden=i!==step;$('wizardBack').hidden=step===1;$('wizardProgress').replaceChildren(...['Zotero','Notion','页面授权'].map((v,i)=>node('span',`${i+1} ${v}`,i+1<step?'done':i+1===step?'current':'')));}
 function openWizard(){if(busy||wizBusy)return;$('onboarding').hidden=false;$('setup').open=false;$('wizZk').value=cfg.zk||'';$('wizNk').value=cfg.nk||'';$('wizPage').value=$('page').value;for(let id of ['zFeedback','nFeedback','pFeedback'])wizardFeedback(id,'');wizardGo(!cfg.uid||!cfg.zk?1:!cfg.nk?2:3);}
-async function persistWizard(next){await chrome.storage.local.set({cfg:next});if(cfg.uid!==next.uid||cfg.zk!==next.zk){clearSelection(true);invalidateIndex();}cfg=next;for(let k of ['uid','zk','nk'])$(k).value=cfg[k]||'';$('connection').textContent=cfg.uid&&cfg.zk?'已保存':'未配置';reset();}
+async function persistWizard(next){await chrome.storage.local.set({cfg:next});if(cfg.uid!==next.uid||cfg.zk!==next.zk){clearSelection(true);clearCollections();await chrome.storage.local.remove('collectionScopePref');}cfg=next;for(let k of ['uid','zk','nk'])$(k).value=cfg[k]||'';$('connection').textContent=cfg.uid&&cfg.zk?'已保存':'未配置';reset();}
 async function wizardTask(id,fn){if(wizBusy||busy)return;wizBusy=true;const controls=[...$('onboarding').querySelectorAll('button,input')];controls.forEach(x=>x.disabled=true);wizardFeedback(id,'正在验证…');try{await fn();}catch(e){wizardFeedback(id,e.message,true);}finally{wizBusy=false;controls.forEach(x=>x.disabled=false);}}
-async function finishWizard(){if(wizBusy)return;await chrome.storage.local.set({onboardingDismissed:true});$('onboarding').hidden=true;$('wizZk').value='';$('wizNk').value='';$('query').focus();}
+async function finishWizard(){if(wizBusy)return;await chrome.storage.local.set({onboardingDismissed:true});$('onboarding').hidden=true;$('wizZk').value='';$('wizNk').value='';if(cfg.uid&&cfg.zk&&!collectionsLoaded)await run(loadCollections);$('query').focus();}
 $('openWizard').onclick=openWizard;$('dismissWizard').onclick=finishWizard;$('finishWizard').onclick=finishWizard;
 $('wizardBack').onclick=()=>{if(!wizBusy)wizardGo(Math.max(1,wizStep-1));};
 $('verifyZ').onclick=()=>wizardTask('zFeedback',async()=>{let zk=$('wizZk').value.trim(),info=await CiteOnboarding.verifyZotero(zk);await persistWizard({...cfg,uid:info.uid,zk});wizardGo(2);wizardFeedback('nFeedback',info.empty?'Zotero 已连接，但云端文献库为空。请先在 Zotero 同步文献。':'Zotero 已连接，User ID 已自动识别。');});
